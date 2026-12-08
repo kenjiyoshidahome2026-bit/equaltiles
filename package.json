@@ -1,0 +1,12 @@
+{
+	"name": "equaltiles",
+	"version": "0.1.0",
+	"description": "EqualTiles: equal-area map tiles for the whole globe, on the HEALPix grid",
+	"license": "MIT",
+	"type": "module",
+	"private": true,
+	"homepage": "https://equaltiles.org",
+	"engines": { "node": ">=22.6" },
+	"exports": { ".": "./lib/healpix.ts", "./near": "./lib/healpix-near.ts" },
+	"scripts": { "test": "node tests/healpix.mjs && node tests/healpix-near.mjs" }
+}
