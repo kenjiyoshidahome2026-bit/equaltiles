@@ -5,13 +5,13 @@ This text is licensed CC BY 4.0. Each data set carries the license of its source
 All bundles follow [`SPEC.md`](SPEC.md): one PMTiles archive per base face plus `index.json`.
 Sizes are as of December 2026.
 
-| Bundle | Content | Levels | Tiles | Size |
-|---|---|---|---|---|
-| Base map | Roads, rail, water, land, boundaries from OpenStreetMap (MLT) | Norder 0–12 | 40.9 million | 33.4 GB |
-| Buildings | Building footprints with heights where known, from OpenStreetMap (MLT) | Norder 12 | | 9.9 GB |
-| Plus | Green areas and place names from OpenStreetMap (MLT) | | | 7.6 GB |
-| Elevation | Global land and sea-floor elevation | | 1.31 million | 39.6 GB |
-| Overture buildings | 2.54 billion building footprints from Overture Maps (MLT) | | | 24.6 GB |
+| Bundle | Content | Tiles | Size |
+|---|---|---|---|
+| Base map | OpenStreetMap vector base map (MLT) | 40.9 million | 33.4 GB |
+| Buildings | Building footprints from OpenStreetMap, with heights where known (MLT) | | 9.9 GB |
+| Plus | Green areas and place names from OpenStreetMap (MLT) | | 7.6 GB |
+| Elevation | Global land and sea-floor elevation | 1.31 million | 39.6 GB |
+| Overture buildings | 2.54 billion building footprints from Overture Maps (MLT) | | 24.6 GB |
 
 ## Where
 
