@@ -67,7 +67,7 @@ Vector tiles use the MVT or MLT container unchanged. Only the meaning of the coo
 - **y points up** (the opposite of the MVT convention). Outer rings are counter-clockwise, holes clockwise.
 - Edges are straight in longitude/latitude, as in GeoJSON. Where such an edge bends in face coordinates, the baker adds points.
 - Geometry is cut exactly at the tile edge, with no buffer. A cut line ends at the same point in both neighbours.
-- A point feature belongs to the one tile that contains it. A building belongs whole to the tile that holds its area-weighted centroid.
+- A point feature belongs to the one tile that contains it. A building is never cut: it belongs whole to the one tile that holds its representative point (the area-weighted centroid of the footprint, or the mean of its vertices for bundles baked from OpenStreetMap and for meshes), so it may reach past the tile edge.
 
 ### 3D meshes (MLT)
 
@@ -79,7 +79,7 @@ tessellated-polygon streams (TRIANGLES, INDEX, VERTEX) that MLT already has:
 - VERTEX holds all (x, y) first, then one z per vertex in the same order (one extra 0 if the count is odd).
 - z is the height above the building's foot in units of `zUnit` metres (in `index.json`, default 0.01).
   Ground height comes from the elevation bundle, so the mesh sits on the terrain the viewer shows.
-- Triangles face outwards (counter-clockwise seen from outside). The layer is `buildings3d`.
+- Triangles face outwards (counter-clockwise seen from outside). The layer is `buildings3d`; the national bundles use extent 16384.
 - A standard MLT decoder reads these tiles; one that ignores z sees the footprint of the triangles.
 
 ## 6. Archives
