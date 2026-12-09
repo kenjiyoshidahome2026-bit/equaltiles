@@ -1,0 +1,6 @@
+// equaltiles.org: the static page in site/, served as a Cloudflare Worker with static assets (no script).
+{
+	"name": "equaltiles",
+	"compatibility_date": "2026-12-01",
+	"assets": { "directory": "./site" }
+}
