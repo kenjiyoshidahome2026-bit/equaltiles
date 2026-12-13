@@ -78,9 +78,15 @@ tessellated-polygon streams (TRIANGLES, INDEX, VERTEX) that MLT already has:
 - INDEX holds the triangle corners, counted from the feature's first vertex. TRIANGLES holds the triangle count per feature.
 - VERTEX holds all (x, y) first, then one z per vertex in the same order (one extra 0 if the count is odd).
 - z is the height above the building's foot in units of `zUnit` metres (in `index.json`, default 0.01).
-  Ground height comes from the elevation bundle, so the mesh sits on the terrain the viewer shows.
 - Triangles face outwards (counter-clockwise seen from outside). The layer is `buildings3d`, with extent 16384.
-- A buildings tile may hold both `buildings` (footprints) and `buildings3d` (meshes); a building is in only one of them.
+
+Every building, footprint or mesh, carries `ground`: the height of the ground at its foot, in metres
+(0.5 m steps), taken at bake time from the finest level of the elevation bundle at the building's
+centroid. Footprints in the layer `buildings` (extent 4096) stack `min_height` and `height` (metres)
+on `ground`; meshes stack z on `ground`. A viewer that uses `ground` places buildings at the same
+height whether or not it reads the elevation bundle.
+
+A buildings tile may hold both layers, each with its own extent; a building is in only one of them.
 - A standard MLT decoder reads these tiles; one that ignores z sees the footprint of the triangles.
 
 ## 6. Archives
