@@ -67,7 +67,27 @@ Vector tiles use the MVT or MLT container unchanged. Only the meaning of the coo
 - **y points up** (the opposite of the MVT convention). Outer rings are counter-clockwise, holes clockwise.
 - Edges are straight in longitude/latitude, as in GeoJSON. Where such an edge bends in face coordinates, the baker adds points.
 - Geometry is cut exactly at the tile edge, with no buffer. A cut line ends at the same point in both neighbours.
-- A point feature belongs to the one tile that contains it. A building belongs whole to the tile that holds its area-weighted centroid.
+- A point feature belongs to the one tile that contains it. A building is never cut: it belongs whole to the one tile that holds its representative point (the area-weighted centroid of the footprint, or the mean of its vertices for bundles baked from OpenStreetMap and for meshes), so it may reach past the tile edge.
+
+### 3D meshes (MLT)
+
+Buildings with roof shapes (LoD2) are stored as triangle meshes inside MLT, using the
+tessellated-polygon streams (TRIANGLES, INDEX, VERTEX) that MLT already has:
+
+- One feature = one building = a Polygon with one ring. The ring is the mesh's vertex list, not an outline.
+- INDEX holds the triangle corners, counted from the feature's first vertex. TRIANGLES holds the triangle count per feature.
+- VERTEX holds all (x, y) first, then one z per vertex in the same order (one extra 0 if the count is odd).
+- z is the height above the building's foot in units of `zUnit` metres (in `index.json`, default 0.01).
+- Triangles face outwards (counter-clockwise seen from outside). The layer is `buildings3d`, with extent 16384.
+
+Every building, footprint or mesh, carries `ground`: the height of the ground at its foot, in metres
+(0.5 m steps), taken at bake time from the finest level of the elevation bundle at the building's
+centroid. Footprints in the layer `buildings` (extent 4096) stack `min_height` and `height` (metres)
+on `ground`; meshes stack z on `ground`. A viewer that uses `ground` places buildings at the same
+height whether or not it reads the elevation bundle.
+
+A buildings tile may hold both layers, each with its own extent; a building is in only one of them.
+- A standard MLT decoder reads these tiles; one that ignores z sees the footprint of the triangles.
 
 ## 6. Archives
 
@@ -102,6 +122,13 @@ Next to the archives sits `index.json`:
 ```
 
 Elevation and raster bundles add `kind`, `format`, `encoding` and `width`.
+
+Bundles meant to sit on top of another one say how:
+
+- `replaces: ["layer", …]`: where this bundle has a tile, the reader drops these layers of the bundles below and uses its own.
+- `covers: ["buildings"]`: per tile, the reader drops only those features of the named layers below whose
+  representative point lies under this bundle's mesh triangles (seen from above). Neighbours across
+  the edge of the overlay stay. Such a bundle uses the same order as the buildings bundle below.
 A reader starts from `index.json`, picks faces from the view, and reads tiles by HTTP range requests.
 
 ## 8. Reference implementation
