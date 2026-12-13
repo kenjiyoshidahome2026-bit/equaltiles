@@ -12,14 +12,13 @@ Sizes are as of December 2026.
 | Plus | Green areas and place names from OpenStreetMap (MLT) | | 7.6 GB |
 | Elevation | Global land and sea-floor elevation | 1.31 million | 39.6 GB |
 | Overture buildings | 2.54 billion building footprints from Overture Maps (MLT) | | 24.6 GB |
-| Netherlands LoD2 | 10.8 million buildings with roof shapes from 3DBAG v2025.09.03 LoD2.2, as triangle meshes (MLT, overlay) | 14,124 | 1.81 GB |
-| Switzerland LoD2 | 2.3 million buildings with roof shapes from swissBUILDINGS3D 3.0 Beta, as triangle meshes (MLT, overlay) | 14,337 | 1.04 GB |
-| Luxembourg LoD2 | 238,000 buildings with roof shapes from the ACT national 3D buildings 2023 (v2, LoD2.2), as triangle meshes (MLT, overlay) | 1,093 | 62 MB |
-| Estonia LoD2 | 856,000 buildings with roof shapes from the Estonian Land and Spatial Development Board LOD2 buildings, as triangle meshes (MLT, overlay) | 14,022 | 106 MB |
 
-The LoD2 bundles are overlays: a reader puts them on top of a buildings bundle, and each mesh
-hides only the footprints under it (`covers` in [`SPEC.md`](SPEC.md) §7). Buildings across the
-border, and buildings missing from the national source, stay.
+National LoD2 buildings (roof shapes as triangle meshes, [`SPEC.md`](SPEC.md) §5) are merged into the
+default buildings bundle when it is baked: where a country has LoD2, its meshes (layer `buildings3d`)
+replace the footprints of the same buildings in that tile, and buildings across the border or missing
+from the national source stay as footprints. Countries so far: the Netherlands (3DBAG), Switzerland
+(swissBUILDINGS3D), Luxembourg (ACT) and Estonia. This bundle is served for the reference viewer;
+the buildings data set on Hugging Face is the OpenStreetMap one.
 
 ## Where
 

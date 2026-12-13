@@ -79,7 +79,8 @@ tessellated-polygon streams (TRIANGLES, INDEX, VERTEX) that MLT already has:
 - VERTEX holds all (x, y) first, then one z per vertex in the same order (one extra 0 if the count is odd).
 - z is the height above the building's foot in units of `zUnit` metres (in `index.json`, default 0.01).
   Ground height comes from the elevation bundle, so the mesh sits on the terrain the viewer shows.
-- Triangles face outwards (counter-clockwise seen from outside). The layer is `buildings3d`; the national bundles use extent 16384.
+- Triangles face outwards (counter-clockwise seen from outside). The layer is `buildings3d`, with extent 16384.
+- A buildings tile may hold both `buildings` (footprints) and `buildings3d` (meshes); a building is in only one of them.
 - A standard MLT decoder reads these tiles; one that ignores z sees the footprint of the triangles.
 
 ## 6. Archives
@@ -120,8 +121,8 @@ Bundles meant to sit on top of another one say how:
 
 - `replaces: ["layer", …]`: where this bundle has a tile, the reader drops these layers of the bundles below and uses its own.
 - `covers: ["buildings"]`: per tile, the reader drops only those features of the named layers below whose
-  representative point lies under this bundle's mesh triangles (seen from above). Used by the national LoD2 bundles,
-  so neighbours across a border stay. These bundles use the same order as the buildings bundle below (Norder 12).
+  representative point lies under this bundle's mesh triangles (seen from above). Neighbours across
+  the edge of the overlay stay. Such a bundle uses the same order as the buildings bundle below.
 A reader starts from `index.json`, picks faces from the view, and reads tiles by HTTP range requests.
 
 ## 8. Reference implementation
