@@ -52,6 +52,7 @@ svg rect.m { fill:var(--s); opacity:.85; } svg rect.q, svg polygon.q { fill:var(
 svg text.lab { fill:var(--muted); font:500 13px system-ui,sans-serif; }
 svg text.arr { fill:var(--muted); font:400 22px system-ui,sans-serif; }
 figure { margin:28px 0; }
+.live iframe { display:block; width:100%; height:min(560px,70vh); border:0; border-radius:14px; background:#05070d; }
 figure img.plain { width:100%; height:auto; border-radius:12px; background:#fff; }
 .cmp { display:grid; grid-template-columns:1fr 1fr; gap:8px 28px; }
 .cmp figcaption { grid-column:1 / -1; }
@@ -114,6 +115,10 @@ footer p { margin:0 0 10px; }
 <h2>How it works</h2>
 <p>The Earth is split into 12 faces of equal area. Each face is split into four equal tiles, and each of those into four again. The tiles are counted along two directions inside a face, so a tile is found by plain integer arithmetic, with no table.</p>
 </div>
+<figure class="live">
+<iframe src="globe/" title="A small HEALPix globe you can turn: NASA Blue Marble on HEALPix tiles" loading="lazy"></iframe>
+<figcaption>Turn it yourself: the first sketch of EqualTiles, NASA Blue Marble on HEALPix tiles of levels 0 to 2. Drag to rotate, wheel or pinch to zoom, and open the panel to see the tile borders and which tiles are loaded. <a href="globe/">Open full screen</a>.</figcaption>
+</figure>
 <figure class="cmp text">
 <div>
 <h3>Web Mercator</h3>

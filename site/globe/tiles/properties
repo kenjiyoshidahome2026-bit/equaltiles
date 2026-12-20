@@ -1,0 +1,11 @@
+creator_did = ivo://example/healpix-ortho-earth
+obs_title = Blue Marble (NASA) HEALPix tiles
+dataproduct_type = image
+hips_version = 1.4
+hips_frame = planet
+hips_body = earth
+hips_order = 2
+hips_order_min = 0
+hips_tile_width = 256
+hips_tile_format = jpeg
+# tile pixel layout: col = face x (ix), row = face y (iy); see make_tiles.py
