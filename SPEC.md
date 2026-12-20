@@ -18,7 +18,15 @@ HEALPix divides the sphere into 12 base faces of equal area. EqualTiles names th
 
 ## 2. Angles
 
-- φ = east longitude, z = sin(latitude). Latitude is geodetic latitude on WGS84.
+- φ = east longitude, z = sin(ξ), where ξ is the **authalic latitude** of the geodetic latitude φ_g on the ellipsoid:
+  sin ξ = q(φ_g) / q_p, q(φ) = (1 − e²) [sin φ / (1 − e² sin² φ) + atanh(e sin φ) / e] (Snyder 1987, eq. 3-11, 3-12).
+  With this, every cell of a level has the same area on the ellipsoid, not only on the sphere.
+- The ellipsoid is **WGS84** by default; **GRS80** may be used instead (it is the ellipsoid of Japan's legal
+  geodetic datum, JGD2011, and of ETRS89 and NAD83). Both have a = 6378137 m and differ only in the flattening
+  (1/298.257223563 and 1/298.257222101). The authalic latitudes on the two differ by at most 1.1×10⁻¹¹ rad
+  (0.07 mm on the ground), so a bundle reads the same under either. The catalog names the one it was made with (section 7).
+- Bundles made before 2026-12-08 use z = sin(geodetic latitude) instead; their catalog has no `lat` or `"lat": "geodetic"`.
+  A reader must not mix the two: they differ by up to 0.128° (about 14 km).
 - The mapping between (z, φ) and a face is the HEALPix projection
   (Górski et al. 2005; Calabretta & Roukema 2007), as in `healpix_base` and healpy.
 
@@ -108,6 +116,8 @@ Next to the archives sits `index.json`:
 ```json
 {
   "made": "2026-12-07T00:00:00.000Z",
+  "lat": "authalic",
+  "ellipsoid": "WGS84",
   "source": "…",
   "attribution": "…",
   "layers": ["roads", "water", "…"],
@@ -120,6 +130,9 @@ Next to the archives sits `index.json`:
   "bytes": 456
 }
 ```
+
+`lat` is `"authalic"` or `"geodetic"` (section 2; missing means geodetic). `ellipsoid` is `"WGS84"` or `"GRS80"`
+(missing means WGS84).
 
 Elevation and raster bundles add `kind`, `format`, `encoding` and `width`.
 
@@ -134,4 +147,6 @@ A reader starts from `index.json`, picks faces from the view, and reads tiles by
 ## 8. Reference implementation
 
 `lib/healpix.ts` implements sections 1–4 and the pixel rule of section 5.
+It still uses z = sin(geodetic latitude); the authalic latitude and the choice of ellipsoid (section 2) are implemented in
+ortho-earth (`packages/ortho-core/src/healpix.ts` and `ellipsoid.ts`) and will be brought here.
 `tests/healpix.mjs` checks it against healpy 1.20.
