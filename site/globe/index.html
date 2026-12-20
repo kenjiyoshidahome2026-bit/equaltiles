@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
+</head><body>
+<title>HEALPix globe: a first sketch of EqualTiles</title>
+<style>
+/* Layout: full-bleed globe canvas, one floating instrument panel (top-left on desktop, bottom sheet on phones). Single dark "night sky" look by choice. */
+:root {
+  --space: #05070d;
+  --panel: rgba(13, 18, 28, 0.86);
+  --line: rgba(150, 175, 215, 0.18);
+  --fg: #e4e9f2;
+  --muted: #8d99ad;
+  --accent: #f2b84b;
+  --o0: #5aa9ff;
+  --o1: #f2b84b;
+  --o2: #ff6fae;
+  --font-display: system-ui, sans-serif;
+  --font-body: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--space); color: var(--fg); font-family: var(--font-body); overflow: hidden; }
+#globe { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#globe.dragging { cursor: grabbing; }
+
+.panel {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  width: 312px; max-height: calc(100% - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 13px; line-height: 1.5;
+}
+.panel summary {
+  list-style: none; cursor: pointer; padding: 14px 16px 12px;
+  display: grid; gap: 2px;
+}
+.panel summary::-webkit-details-marker { display: none; }
+.panel summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.panel h1 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 17px; letter-spacing: 0.01em; }
+.panel summary .hint { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.body { padding: 0 16px 14px; display: grid; gap: 14px; }
+.lead { margin: 0; color: var(--muted); }
+.sec { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.label { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-family: var(--font-mono); }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; }
+dt { color: var(--muted); }
+dd { margin: 0; text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button {
+  font: 500 12px var(--font-mono); color: var(--muted); background: transparent; border: 0; padding: 6px 0; cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: rgba(242, 184, 75, 0.16); color: var(--accent); }
+.seg button:focus-visible, .toggles input:focus-visible, .zoom button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.toggles label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.toggles input { accent-color: var(--accent); margin: 0; }
+.legend { display: flex; gap: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; background: var(--c); vertical-align: 0; }
+.log { margin: 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 11px; color: var(--muted); display: grid; gap: 2px; }
+.log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log li b { font-weight: 500; color: var(--fg); }
+.foot { color: var(--muted); font-size: 11px; }
+.foot a { color: var(--fg); }
+
+.zoom {
+  position: fixed; display: grid; gap: 6px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  top: calc(16px + env(safe-area-inset-top, 0px));
+}
+.zoom button {
+  width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--fg); font: 500 16px var(--font-mono); cursor: pointer;
+}
+.zoom button.small { font-size: 11px; }
+#err { position: fixed; inset: auto 16px 16px 16px; padding: 12px 14px; background: #3a1420; border: 1px solid #ff6f8a; border-radius: 8px; }
+
+@media (max-width: 640px) {
+  .panel {
+    top: auto; left: calc(12px + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto; max-height: 52%;
+  }
+}
+</style>
+
+<canvas id="globe" aria-label="The Earth in orthographic view, drawn from HEALPix tiles. Drag to rotate, wheel or pinch to zoom."></canvas>
+
+<details class="panel" id="panel">
+  <summary><h1>HEALPix globe</h1><span class="hint">Drag to rotate · wheel or pinch to zoom · tap for details</span></summary>
+  <div class="body">
+    <p class="lead">For every pixel on screen, the shader goes from latitude and longitude to the HEALPix NESTED cell number to the tile, and draws the Earth in orthographic view. Only the tiles of the level the view needs are loaded.</p>
+
+    <div class="sec">
+      <span class="label">Tiles in view</span>
+      <dl>
+        <dt>Level shown</dt><dd id="s-order">–</dd>
+        <dt>Tiles needed</dt><dd id="s-need">–</dd>
+        <dt>Tiles on the GPU</dt><dd id="s-loaded">–</dd>
+        <dt>Loading</dt><dd id="s-inflight">–</dd>
+        <dt>Fetched so far</dt><dd id="s-total">–</dd>
+      </dl>
+    </div>
+
+    <div class="sec">
+      <span class="label">Norder</span>
+      <div class="seg" role="group" aria-label="How to pick the level">
+        <button id="ord-auto" type="button" data-order="auto" aria-pressed="true">Auto</button>
+        <button id="ord-0" type="button" data-order="0" aria-pressed="false">0</button>
+        <button id="ord-1" type="button" data-order="1" aria-pressed="false">1</button>
+        <button id="ord-2" type="button" data-order="2" aria-pressed="false">2</button>
+      </div>
+      <div class="toggles">
+        <label><input id="t-grid" type="checkbox" checked> Tile borders</label>
+        <label><input id="t-tint" type="checkbox"> Tint by level</label>
+      </div>
+      <div class="legend"><span style="--c: var(--o0)">Norder0</span><span style="--c: var(--o1)">Norder1</span><span style="--c: var(--o2)">Norder2</span></div>
+    </div>
+
+    <div class="sec">
+      <span class="label">Cell under the cursor</span>
+      <dl>
+        <dt>Lat / lon</dt><dd id="c-ll">–</dd>
+        <dt>Norder 0 tile</dt><dd id="c-o0">–</dd>
+        <dt>Norder 1 tile</dt><dd id="c-o1">–</dd>
+        <dt>Norder 2 tile</dt><dd id="c-o2">–</dd>
+        <dt>Norder 10 pixel</dt><dd id="c-o10">–</dd>
+      </dl>
+    </div>
+
+    <div class="sec">
+      <span class="label">Recently loaded tiles</span>
+      <ul class="log" id="log"><li>None yet</li></ul>
+    </div>
+
+    <p class="foot">The first sketch of EqualTiles (November 2026). Image: NASA Blue Marble (4096 × 2048, equirectangular). Tiles: HEALPix NESTED in HiPS folders (NorderK/DirD/NpixN.jpg), 256 px JPEG, levels 0 to 2, 252 tiles. <a href="../" style="color:var(--accent)">equaltiles.org</a></p>
+  </div>
+</details>
+
+<div class="zoom">
+  <button id="z-in" type="button" aria-label="Zoom in">+</button>
+  <button id="z-out" type="button" aria-label="Zoom out">−</button>
+  <button id="z-home" type="button" class="small" aria-label="Back to the first view">⟲</button>
+</div>
+<div id="err" hidden></div>
+
+<script>
+(() => {
+"use strict";
+const MAX_ORDER = 2;          // hips_order
+const TILE = 256;             // hips_tile_width
+const DEEP = MAX_ORDER + 8;   // order of individual tile pixels (256 = 2^8)
+const SLOTS = 128;            // GPU tile cache (texture array layers)
+const MAX_INFLIGHT = 6;
+const NPIX_MAX = 12 * 4 ** MAX_ORDER;
+const DEG = Math.PI / 180;
+const HOME = { lon: 138 * DEG, lat: 34 * DEG, rFrac: 0.42 };
+
+const canvas = document.getElementById("globe");
+const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: false });
+const errBox = document.getElementById("err");
+if (!gl) { errBox.textContent = "This browser has no WebGL2, so the globe cannot be shown."; errBox.hidden = false; return; }
+
+// ---------- HEALPix helpers (same math as make_tiles.py and the shader) ----------
+function loc2xyf(p) {          // unit vector -> {face, x, y} (continuous face coords in [0,1))
+  const z = p[2], za = Math.abs(z);
+  let tt = Math.atan2(p[1], p[0]) * 2 / Math.PI;
+  if (tt < 0) tt += 4; if (tt >= 4) tt -= 4;
+  if (za <= 2 / 3) {
+    const jp = 0.5 + tt - 0.75 * z, jm = 0.5 + tt + 0.75 * z;
+    const ifp = Math.floor(jp), ifm = Math.floor(jm);
+    const face = ifp === ifm ? (ifp | 4) : (ifp < ifm ? ifp : ifm + 8);
+    return { face, x: jm - ifm, y: 1 - (jp - ifp) };
+  }
+  const ntt = Math.min(Math.floor(tt), 3), tp = tt - ntt;
+  const s2 = p[0] * p[0] + p[1] * p[1];
+  const tmp = Math.sqrt(3 * s2 / (1 + za));
+  const jp = Math.min(tp * tmp, 1 - 1e-9), jm = Math.min((1 - tp) * tmp, 1 - 1e-9);
+  return z > 0 ? { face: ntt, x: 1 - jm, y: 1 - jp } : { face: ntt + 8, x: jp, y: jm };
+}
+function interleave(a, b) { let r = 0; for (let i = 0; i < 16; i++) { r += ((a >> i) & 1) * 2 ** (2 * i) + ((b >> i) & 1) * 2 ** (2 * i + 1); } return r; }
+function npixAt(f, k) {
+  const nk = 2 ** k;
+  const tx = Math.min(Math.floor(f.x * nk), nk - 1), ty = Math.min(Math.floor(f.y * nk), nk - 1);
+  return f.face * 4 ** k + interleave(tx, ty);
+}
+function tileUrl(k, n) { return `tiles/Norder${k}/Dir${Math.floor(n / 10000) * 10000}/Npix${n}.jpg`; }
+
+// ---------- view state ----------
+const view = { lon: HOME.lon, lat: HOME.lat, r: 300, cx: 0, cy: 0 };
+let orderMode = "auto", showGrid = true, showTint = false;
+let W = 0, H = 0, dpr = 1, dirty = true;
+
+function basis() {
+  const cl = Math.cos(view.lon), sl = Math.sin(view.lon), cp = Math.cos(view.lat), sp = Math.sin(view.lat);
+  return { e: [-sl, cl, 0], n: [-sp * cl, -sp * sl, cp], o: [cp * cl, cp * sl, sp] };
+}
+function screenToSphere(px, py, B) {   // CSS px -> unit vector or null
+  const sx = (px - view.cx) / view.r, sy = -(py - view.cy) / view.r;
+  const r2 = sx * sx + sy * sy;
+  if (r2 > 1) return null;
+  const w = Math.sqrt(1 - r2);
+  return [0, 1, 2].map(i => sx * B.e[i] + sy * B.n[i] + w * B.o[i]);
+}
+function viewOrder() {
+  if (orderMode !== "auto") return +orderMode;
+  // texel angular size at order k ~ sqrt(pi/3) / (2^k * TILE); pick the first order finer than a screen pixel
+  const pixRad = 1 / (view.r * dpr);
+  for (let k = 0; k <= MAX_ORDER; k++) if (Math.sqrt(Math.PI / 3) / (2 ** k * TILE) <= pixRad * 1.15) return k;
+  return MAX_ORDER;
+}
+
+// ---------- GL setup ----------
+const VS = `#version 300 es
+in vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }`;
+const FS = `#version 300 es
+precision highp float; precision highp int;
+uniform vec2 uCenter; uniform float uR; uniform mat3 uBasis;
+uniform highp sampler2DArray uAtlas; uniform highp usampler2D uIndex;
+uniform int uOrder; uniform int uGrid; uniform int uTint;
+out vec4 outColor;
+const float PI = 3.14159265358979;
+int il(int a, int b){ int r = 0; for (int i = 0; i < 8; i++){ r |= ((a >> i) & 1) << (2*i); r |= ((b >> i) & 1) << (2*i+1);} return r; }
+void loc2xyf(vec3 p, out int face, out vec2 xy){
+  float z = p.z, za = abs(z);
+  float tt = atan(p.y, p.x) * (2.0 / PI);
+  if (tt < 0.0) tt += 4.0; if (tt >= 4.0) tt -= 4.0;
+  if (za <= 2.0/3.0){
+    float jp = 0.5 + tt - 0.75*z, jm = 0.5 + tt + 0.75*z;
+    int ifp = int(floor(jp)), ifm = int(floor(jm));
+    face = ifp == ifm ? (ifp | 4) : (ifp < ifm ? ifp : ifm + 8);
+    xy = vec2(jm - float(ifm), 1.0 - (jp - float(ifp)));
+  } else {
+    float ntt = min(floor(tt), 3.0), tp = tt - ntt;
+    float tmp = sqrt(3.0 * dot(p.xy, p.xy) / (1.0 + za));   // = sqrt(3(1-|z|)), stable near the poles
+    float jp = min(tp*tmp, 0.9999999), jm = min((1.0-tp)*tmp, 0.9999999);
+    if (z > 0.0){ face = int(ntt); xy = vec2(1.0 - jm, 1.0 - jp); }
+    else { face = int(ntt) + 8; xy = vec2(jp, jm); }
+  }
+}
+vec3 orderColor(int k){ return k == 0 ? vec3(0.35,0.66,1.0) : (k == 1 ? vec3(0.95,0.72,0.29) : vec3(1.0,0.44,0.68)); }
+void main(){
+  vec2 s = (gl_FragCoord.xy - uCenter) / uR;
+  float r = length(s);
+  vec3 bg = vec3(0.020, 0.027, 0.051);
+  float halo = r > 1.0 ? pow(clamp(1.0 - (r - 1.0) / 0.10, 0.0, 1.0), 3.0) : 0.0;
+  vec3 col = bg + vec3(0.30, 0.50, 0.95) * 0.40 * halo;
+  float aa = clamp((1.0 - r) * uR + 0.5, 0.0, 1.0);
+  if (aa > 0.0){
+    vec2 sc = s / max(r, 1.0);
+    float w = sqrt(max(0.0, 1.0 - dot(sc, sc)));
+    vec3 p = normalize(uBasis * vec3(sc, w));
+    int face; vec2 xy; loc2xyf(p, face, xy);
+    vec3 tex = vec3(0.06, 0.08, 0.12); int used = -1;
+    for (int k = ${MAX_ORDER}; k >= 0; k--){
+      if (k > uOrder) continue;
+      int nk = 1 << k;
+      vec2 g = xy * float(nk);
+      ivec2 t = min(ivec2(floor(g)), ivec2(nk - 1));
+      int n = face * nk * nk + il(t.x, t.y);
+      uint slot = texelFetch(uIndex, ivec2(n, k), 0).r;
+      if (slot > 0u){ tex = texture(uAtlas, vec3(g - vec2(t), float(slot - 1u))).rgb; used = k; break; }
+    }
+    float lambert = max(dot(vec3(sc, w), normalize(vec3(-0.35, 0.45, 0.82))), 0.0);
+    vec3 c = tex * (0.62 + 0.48 * lambert);
+    if (uTint == 1 && used >= 0) c = mix(c, orderColor(used), 0.38);
+    if (uGrid == 1){
+      vec2 g = xy * float(1 << uOrder);
+      vec2 fw = min(fwidth(g), vec2(0.25));
+      vec2 d = abs(fract(g + 0.5) - 0.5) / max(fw, vec2(1e-6));
+      float rimFade = smoothstep(0.02, 0.12, w);   // derivatives explode at the limb
+      float line = (1.0 - smoothstep(0.4, 1.4, min(d.x, d.y))) * rimFade;
+      vec2 fw0 = min(fwidth(xy), vec2(0.25));
+      vec2 d0 = abs(fract(xy + 0.5) - 0.5) / max(fw0, vec2(1e-6));
+      float face0 = (1.0 - smoothstep(0.8, 2.0, min(d0.x, d0.y))) * rimFade;
+      c = mix(c, vec3(0.95, 0.72, 0.29), 0.65 * line);
+      c = mix(c, vec3(1.0, 0.86, 0.55), 0.85 * face0);
+    }
+    col = mix(col, c, aa);
+  }
+  outColor = vec4(col, 1.0);
+}`;
+function compile(type, src) {
+  const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+  return sh;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const U = {};
+for (const n of ["uCenter", "uR", "uBasis", "uAtlas", "uIndex", "uOrder", "uGrid", "uTint"]) U[n] = gl.getUniformLocation(prog, n);
+const vbo = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+const aPos = gl.getAttribLocation(prog, "aPos");
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+const atlas = gl.createTexture();
+gl.activeTexture(gl.TEXTURE0);
+gl.bindTexture(gl.TEXTURE_2D_ARRAY, atlas);
+gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, TILE, TILE, SLOTS);
+gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+// indirection table: row = Norder, column = Npix, value = atlas layer + 1 (0 = not loaded)
+const indexData = new Uint8Array(NPIX_MAX * (MAX_ORDER + 1));
+const indexTex = gl.createTexture();
+gl.activeTexture(gl.TEXTURE1);
+gl.bindTexture(gl.TEXTURE_2D, indexTex);
+gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, NPIX_MAX, MAX_ORDER + 1, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, indexData);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+let indexDirty = false;
+gl.uniform1i(U.uAtlas, 0);
+gl.uniform1i(U.uIndex, 1);
+
+// ---------- tile cache ----------
+const slotOwner = new Array(SLOTS).fill(null);   // "k/n" or null
+const slotUsed = new Float64Array(SLOTS);
+const resident = new Map();                       // "k/n" -> slot
+const pinned = new Set();                         // Norder0 stays resident
+const inflight = new Set();
+let needed = [];                                  // [{k,n,key,d}] for the current view
+let neededKeys = new Set();
+let totalTiles = 0, totalBytes = 0;
+const logItems = [];
+
+function allocSlot() {
+  for (let i = 0; i < SLOTS; i++) if (slotOwner[i] === null) return i;
+  let best = -1, bestT = Infinity;
+  for (let i = 0; i < SLOTS; i++) {
+    const key = slotOwner[i];
+    if (pinned.has(key) || neededKeys.has(key)) continue;
+    if (slotUsed[i] < bestT) { bestT = slotUsed[i]; best = i; }
+  }
+  if (best < 0) return -1;
+  const [k, n] = slotOwner[best].split("/").map(Number);
+  indexData[k * NPIX_MAX + n] = 0; indexDirty = true;
+  resident.delete(slotOwner[best]); slotOwner[best] = null;
+  return best;
+}
+
+async function loadTile(k, n) {
+  const key = `${k}/${n}`;
+  if (resident.has(key) || inflight.has(key)) return;
+  inflight.add(key);
+  try {
+    const res = await fetch(tileUrl(k, n));
+    if (!res.ok) throw new Error(`${res.status} ${tileUrl(k, n)}`);
+    const blob = await res.blob();
+    const bmp = await createImageBitmap(blob);
+    const slot = allocSlot();
+    if (slot < 0) { bmp.close && bmp.close(); return; }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, atlas);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, slot, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+    bmp.close && bmp.close();
+    slotOwner[slot] = key; slotUsed[slot] = performance.now(); resident.set(key, slot);
+    indexData[k * NPIX_MAX + n] = slot + 1; indexDirty = true;
+    totalTiles++; totalBytes += blob.size;
+    logItems.unshift({ path: tileUrl(k, n), kb: blob.size / 1024 });
+    if (logItems.length > 6) logItems.pop();
+    renderLog();
+  } catch (e) {
+    console.warn("tile load failed", e);
+  } finally {
+    inflight.delete(key);
+    dirty = true;
+  }
+}
+
+function pump() {
+  for (const t of needed) {
+    if (inflight.size >= MAX_INFLIGHT) break;
+    if (!resident.has(t.key) && !inflight.has(t.key)) loadTile(t.k, t.n);
+  }
+}
+
+// Visible tiles at the view order: sample the disc on a coarse screen grid + its rim.
+function updateNeeded(k) {
+  const B = basis(), found = new Map(), step = 14;
+  const add = (px, py) => {
+    const p = screenToSphere(px, py, B); if (!p) return;
+    const n = npixAt(loc2xyf(p), k), key = `${k}/${n}`;
+    const d = Math.hypot(px - view.cx, py - view.cy);
+    const prev = found.get(key);
+    if (!prev || d < prev.d) found.set(key, { k, n, key, d });
+  };
+  const x0 = Math.max(0, view.cx - view.r), x1 = Math.min(W, view.cx + view.r);
+  const y0 = Math.max(0, view.cy - view.r), y1 = Math.min(H, view.cy + view.r);
+  for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) add(x, y);
+  for (let a = 0; a < 360; a += 1.5) add(view.cx + Math.cos(a * DEG) * view.r * 0.999, view.cy + Math.sin(a * DEG) * view.r * 0.999);
+  needed = [...found.values()].sort((a, b) => a.d - b.d);
+  neededKeys = new Set(found.keys());
+  const now = performance.now();
+  for (const key of neededKeys) { const s = resident.get(key); if (s !== undefined) slotUsed[s] = now; }
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+function renderLog() {
+  $("log").innerHTML = logItems.map(l => {
+    const m = l.path.match(/Norder(\d+)\/Dir(\d+)\/Npix(\d+)/);
+    return `<li>Norder${m[1]}/Dir${m[2]}/<b>Npix${m[3]}</b>.jpg · ${l.kb.toFixed(1)} KB</li>`;
+  }).join("") || "<li>None yet</li>";
+}
+function renderStats(k) {
+  $("s-order").textContent = orderMode === "auto" ? `${k} (auto)` : `${k} (fixed)`;
+  $("s-need").textContent = `${needed.length}`;
+  $("s-loaded").textContent = `${resident.size} / ${SLOTS}`;
+  $("s-inflight").textContent = `${inflight.size}`;
+  $("s-total").textContent = `${totalTiles} tiles · ${(totalBytes / 1024).toFixed(0)} KB`;
+}
+function showCursor(px, py) {
+  const p = screenToSphere(px, py, basis());
+  const ids = ["c-ll", "c-o0", "c-o1", "c-o2", "c-o10"];
+  if (!p) { ids.forEach(id => $(id).textContent = "–"); return; }
+  const lat = Math.asin(Math.max(-1, Math.min(1, p[2]))) / DEG, lon = Math.atan2(p[1], p[0]) / DEG;
+  $("c-ll").textContent = `${lat >= 0 ? "N" : "S"}${Math.abs(lat).toFixed(2)}° ${lon >= 0 ? "E" : "W"}${Math.abs(lon).toFixed(2)}°`;
+  const f = loc2xyf(p);
+  for (const k of [0, 1, 2]) {
+    const n = npixAt(f, k), st = resident.has(`${k}/${n}`) ? "●" : "○";
+    $(`c-o${k}`).textContent = `Npix ${n} ${st}`;
+  }
+  $("c-o10").textContent = `Npix ${npixAt(f, DEEP).toLocaleString("en-US")}`;
+}
+
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  orderMode = b.dataset.order;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  dirty = true;
+}));
+$("t-grid").addEventListener("change", e => { showGrid = e.target.checked; dirty = true; });
+$("t-tint").addEventListener("change", e => { showTint = e.target.checked; dirty = true; });
+
+const minR = () => Math.min(W, H) * 0.18, maxR = () => Math.min(W, H) * 0.42 * 14;
+function setR(r) { view.r = Math.max(minR(), Math.min(maxR(), r)); dirty = true; }
+function rotateBy(dx, dy) {
+  view.lon -= dx / view.r;
+  view.lat = Math.max(-89.9 * DEG, Math.min(89.9 * DEG, view.lat + dy / view.r));
+  dirty = true;
+}
+$("z-in").addEventListener("click", () => setR(view.r * 1.6));
+$("z-out").addEventListener("click", () => setR(view.r / 1.6));
+$("z-home").addEventListener("click", () => { view.lon = HOME.lon; view.lat = HOME.lat; setR(Math.min(W - panelW(), H) * HOME.rFrac); });
+
+const pointers = new Map(); let pinchD = 0;
+canvas.addEventListener("pointerdown", e => {
+  canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  canvas.classList.add("dragging");
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); }
+});
+canvas.addEventListener("pointermove", e => {
+  showCursor(e.clientX, e.clientY);
+  const prev = pointers.get(e.pointerId); if (!prev) return;
+  const cur = { x: e.clientX, y: e.clientY };
+  pointers.set(e.pointerId, cur);
+  if (pointers.size === 1) rotateBy(cur.x - prev.x, cur.y - prev.y);
+  else if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinchD > 0) setR(view.r * d / pinchD); pinchD = d;
+  }
+});
+const endPointer = e => { pointers.delete(e.pointerId); pinchD = 0; if (!pointers.size) canvas.classList.remove("dragging"); };
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("wheel", e => { e.preventDefault(); setR(view.r * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+canvas.addEventListener("dblclick", () => setR(view.r * 1.6));
+window.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("button, input, summary")) return;
+  const step = 40;
+  if (e.key === "ArrowLeft") rotateBy(step, 0); else if (e.key === "ArrowRight") rotateBy(-step, 0);
+  else if (e.key === "ArrowUp") rotateBy(0, step); else if (e.key === "ArrowDown") rotateBy(0, -step);
+  else if (e.key === "+" || e.key === "=") setR(view.r * 1.25); else if (e.key === "-") setR(view.r / 1.25);
+});
+
+// On wide screens the globe is centred in the space right of the open panel.
+function panelW() { const pnl = $("panel"); return W > 640 && pnl.open ? pnl.getBoundingClientRect().right : 0; }
+function layoutCenter() { const pw = panelW(); view.cx = pw + (W - pw) / 2; view.cy = H / 2; dirty = true; }
+$("panel").addEventListener("toggle", layoutCenter);
+function resize() {
+  const first = W === 0;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  if (first) { if (W <= 640) $("panel").open = false; }
+  layoutCenter();
+  if (first) view.r = Math.min(W - panelW(), H) * HOME.rFrac;
+  setR(view.r);
+}
+window.addEventListener("resize", resize);
+resize();
+
+// Norder0 (12 tiles) is pinned so every pixel always has a fallback.
+for (let n = 0; n < 12; n++) { pinned.add(`0/${n}`); loadTile(0, n); }
+
+let lastK = -1;
+function frame() {
+  if (dirty) {
+    dirty = false;
+    const k = viewOrder();
+    updateNeeded(k);
+    pump();
+    if (indexDirty) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, indexTex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NPIX_MAX, MAX_ORDER + 1, gl.RED_INTEGER, gl.UNSIGNED_BYTE, indexData);
+      indexDirty = false;
+    }
+    const B = basis();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(U.uCenter, view.cx * dpr, (H - view.cy) * dpr);
+    gl.uniform1f(U.uR, view.r * dpr);
+    gl.uniformMatrix3fv(U.uBasis, false, new Float32Array([...B.e, ...B.n, ...B.o]));
+    gl.uniform1i(U.uOrder, k);
+    gl.uniform1i(U.uGrid, showGrid ? 1 : 0);
+    gl.uniform1i(U.uTint, showTint ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    renderStats(k);
+    lastK = k;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__healpixDemo = { view, resident, needed: () => needed, setR, rotateBy };
+})();
+</script>
+</body>
+</html>
