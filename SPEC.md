@@ -29,7 +29,11 @@ HEALPix divides the sphere into 12 base faces of equal area. EqualTiles names th
   reference sphere of LRO LOLA and SELENE/Kaguya elevation data). On a sphere e = 0, so ξ = φ_g and z = sin(φ_g);
   such a catalog says `"lat": "authalic"`, and a reader may treat `"geodetic"` the same. Longitude is east-positive in
   the IAU Moon body-fixed frame (mean Earth / polar axis). Elevations are heights above that sphere.
-- A reader must not read a Moon bundle as an Earth one or the other way round. WGS84 and GRS80 bundles may be mixed.
+- Bundles of the **planets** work the same way. `"MERCURY"` is a sphere of radius 2439.4 km and `"VENUS"` a sphere of
+  radius 6051.8 km; elevations are heights above that sphere. `"MARS"` is the IAU 2015 ellipsoid (a = 3396.19 km,
+  b = 3376.20 km) with ξ computed from the geodetic latitude as on the Earth; its elevations are heights above the
+  areoid, not above the ellipsoid. Longitude is east-positive in the IAU body-fixed frame.
+- A reader must not read a bundle of one body as that of another. WGS84 and GRS80 bundles may be mixed.
 - Bundles made before 2026-12-08 use z = sin(geodetic latitude) instead; their catalog has no `lat` or `"lat": "geodetic"`.
   A reader must not mix the two: they differ by up to 0.128° (about 14 km).
 - The mapping between (z, φ) and a face is the HEALPix projection
@@ -136,7 +140,7 @@ Next to the archives sits `index.json`:
 }
 ```
 
-`lat` is `"authalic"` or `"geodetic"` (section 2; missing means geodetic). `ellipsoid` is `"WGS84"`, `"GRS80"` or `"MOON"`
+`lat` is `"authalic"` or `"geodetic"` (section 2; missing means geodetic). `ellipsoid` is `"WGS84"`, `"GRS80"`, `"MOON"`, `"MERCURY"`, `"VENUS"` or `"MARS"`
 (missing means WGS84).
 
 Elevation and raster bundles add `kind`, `format`, `encoding` and `width`.
