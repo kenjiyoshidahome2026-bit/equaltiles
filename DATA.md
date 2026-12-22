@@ -3,7 +3,10 @@
 This text is licensed CC BY 4.0. Each data set carries the license of its sources.
 
 All bundles follow [`SPEC.md`](SPEC.md): one PMTiles archive per base face plus `index.json`.
-All of them use the authalic latitude on WGS84 (`"lat": "authalic"` in `index.json`); bundles made before
+
+## The Earth
+
+All Earth bundles use the authalic latitude on WGS84 (`"lat": "authalic"` in `index.json`); bundles made before
 2026-12-20 on the geodetic latitude are withdrawn and must not be mixed with these. Sizes are as of 20 December 2026.
 
 | Data set (Hugging Face) | Content | Levels | Tiles | Size |
@@ -23,6 +26,25 @@ The reference viewer also reads, from Cloudflare R2:
   Japan (GSI buildings with PLATEAU LoD2). Where a country has LoD2, its meshes replace the footprints of the
   same buildings in that tile; buildings across the border or missing from the national source stay as
   footprints. The buildings data set on Hugging Face is the OpenStreetMap one.
+
+## The Moon and the planets
+
+Each body is tiled on its own sphere or ellipsoid, named by `ellipsoid` in `index.json` ([`SPEC.md`](SPEC.md) §2).
+Do not mix these bundles with those of the Earth or of another body. Sizes are as of 22 December 2026.
+
+| Data set (Hugging Face) | Content | Levels | Tiles | Size |
+|---|---|---|---|---|
+| [`equaltiles-moon-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-moon-dem) | Moon elevation, about 54 m, whole metres above the 1737.4 km sphere (`hpxd` v3) | 0, 2, 4, 6 | 52,428 | 6.05 GB |
+| [`equaltiles-moon-color`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-moon-color) | Moon colour without shadows, about 430 m per pixel (WebP) | 0–4 | 4,092 | 20.7 MB |
+| [`equaltiles-mars-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-mars-dem) | Mars elevation, about 212 m, whole metres above the areoid (`hpxd` v3) | 1, 3, 5 | 13,104 | 1.62 GB |
+| [`equaltiles-mars-color`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-mars-color) | Mars colour, Viking, about 212 m per pixel, shadows included (WebP) | 0–6 | 65,532 | 534 MB |
+| [`equaltiles-venus-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-venus-dem) | Venus elevation, about 3 km, whole metres above the 6051.8 km sphere; gaps near the poles interpolated (`hpxd` v3) | 0, 2 | 204 | 47.8 MB |
+| [`equaltiles-venus-color`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-venus-color) | Venus radar image (Magellan SAR, greyscale), about 190 m per pixel (WebP) | 0–7 | 262,140 | 2.02 GB |
+| [`equaltiles-mercury-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-mercury-dem) | Mercury elevation, about 610 m, whole metres above the 2439.4 km sphere (`hpxd` v3) | 1, 3 | 816 | 137 MB |
+| [`equaltiles-mercury-color`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-mercury-color) | Mercury enhanced colour, about 610 m per pixel (WebP) | 0–4 | 4,092 | 66.2 MB |
+
+Live globes: [Moon](https://www.ortho-earth.com/moon/), [Mars](https://www.ortho-earth.com/mars/),
+[Venus](https://www.ortho-earth.com/venus/), [Mercury](https://www.ortho-earth.com/mercury/).
 
 ## Where
 
@@ -44,6 +66,13 @@ The reference viewer also reads, from Cloudflare R2:
 - Luxembourg 3D buildings: Administration du cadastre et de la topographie (ACT), Luxembourg, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (<https://data.public.lu>).
 - Estonia LOD2 buildings: Building 3D model data: Republic of Estonia Land and Spatial Development Board 2026, under the [Land and Spatial Development Board open data licence](https://geoportaal.maaruum.ee/opendata-licence) (source and licence link must be given).
 - Japan buildings: 出典：国土地理院 (GSI vector tiles) and PLATEAU (MLIT), CC BY 4.0.
-- The full list of elevation sources is in `ATTRIBUTION.txt` and the data set card of each bundle.
+- Moon elevation: NASA LRO LOLA Team; SLDEM2015: NASA / JAXA SELENE/Kaguya Team (Barker, M. K. et al. 2016, Icarus 273, 346–355); south pole: Barker, M. K. et al. 2023, Planet. Sci. J. 4:183. Open, with attribution.
+- Moon colour: NASA's Scientific Visualization Studio, CGI Moon Kit; LROC: NASA/GSFC/Arizona State University. Open, with attribution.
+- Mars elevation: USGS Astrogeology, Mars MGS MOLA – MEX HRSC Blended DEM Global 200m v2 (Fergason, R. L., Hare, T. M. & Laura, J. 2018); MGS MOLA: NASA/GSFC MGS MOLA Science Team (CC0); Mars Express HRSC: ESA/DLR/FU Berlin ([CC BY-SA 3.0 IGO](https://creativecommons.org/licenses/by-sa/3.0/igo/)). The bundle is CC BY-SA 3.0.
+- Mars colour: NASA/JPL Viking Orbiter; MDIM 2.1 mosaic: USGS Astrogeology Science Center; colorization: NASA Ames Research Center. Public domain, keep the credit.
+- Venus elevation and radar image: NASA/JPL (Magellan); USGS Astrogeology Science Center. Public domain, keep the credit.
+- Mercury elevation and colour: NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington (MESSENGER); USGS Astrogeology Science Center (elevation: Becker, K. J. et al. 2016). Public domain, keep the credit.
+- NASA, JAXA, ESA, USGS and the authors above do not endorse these data sets.
+- The full list of the Earth's elevation sources is in `ATTRIBUTION.txt` and the data set card of each bundle.
 
 Please keep the attribution of the sources when you use the tiles.

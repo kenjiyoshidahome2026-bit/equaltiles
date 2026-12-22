@@ -58,11 +58,17 @@ figure img.plain { width:100%; height:auto; border-radius:12px; background:#fff;
 .cmp figcaption { grid-column:1 / -1; }
 .cmp h3 { font-size:15px; margin:0; color:var(--muted); font-weight:600; }
 .data { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:22px 0 10px; }
-.data a.card { display:block; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; text-decoration:none; color:var(--fg); transition:border-color .15s; }
+.data .card { display:block; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; text-decoration:none; color:var(--fg); transition:border-color .15s; }
 .data a.card:hover { border-color:var(--accent); }
 .data .size { float:right; font-weight:700; font-variant-numeric:tabular-nums; }
 .data .name { font:600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--accent); display:block; margin:2px 0 6px; }
 .data p { font-size:15px; color:var(--muted); margin:0; }
+.data .set { border-top:1px solid var(--line); margin-top:12px; padding-top:12px; }
+.data .set h4 { font-size:15px; margin:0; }
+.data .set .size { font-size:15px; }
+.data .set a.name { text-decoration:none; overflow-wrap:anywhere; }
+.data .set a.name:hover { text-decoration:underline; }
+.live-link { float:right; font-size:14px; font-weight:500; }
 .chips { margin:6px 0 0; }
 .chips span { display:inline-block; font-size:12.5px; background:var(--chip); color:var(--fg); border-radius:999px; padding:2px 10px; margin:6px 6px 0 0; }
 pre { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 18px; overflow-x:auto; font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
@@ -159,7 +165,32 @@ footer p { margin:0 0 10px; }
 </div>
 <div class="text">
 <p>The live globe also reads a richer buildings set, made from Overture Maps with national 3D buildings (roof shapes) for the Netherlands, Switzerland, Luxembourg, Estonia and Japan. Sources and licenses are in <a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md">DATA.md</a>.</p>
+</div>
 
+<div class="text" id="planets">
+<h3>The Moon and the planets</h3>
+<p>The same tiles work on other worlds. The Moon, Mars, Venus and Mercury each have elevation and an image of the whole surface, 10.5 GB in all. Every body is tiled on its own sphere or ellipsoid, named in its <code>index.json</code>, so its tiles must not be mixed with those of the Earth.</p>
+</div>
+<div class="data">
+<div class="card"><h3>Moon<a class="live-link" href="https://www.ortho-earth.com/moon/">Open the globe</a></h3>
+<div class="set"><span class="size">6.05 GB</span><h4>Elevation</h4><a class="name" href="https://huggingface.co/datasets/KenjiYoshida/equaltiles-moon-dem">equaltiles-moon-dem</a><p>About 54 m per height, in whole metres. LOLA and Kaguya (SLDEM2015), with finer LOLA models near the poles.</p><div class="chips"><span>HEALPix DEM</span><span>open, with attribution</span></div></div>
+<div class="set"><span class="size">20.7 MB</span><h4>Colour</h4><a class="name" href="https://huggingface.co/datasets/KenjiYoshida/equaltiles-moon-color">equaltiles-moon-color</a><p>Surface colour without shadows, about 430 m per pixel, from the NASA CGI Moon Kit.</p><div class="chips"><span>WebP</span><span>open, with attribution</span></div></div>
+</div>
+<div class="card"><h3>Mars<a class="live-link" href="https://www.ortho-earth.com/mars/">Open the globe</a></h3>
+<div class="set"><span class="size">1.62 GB</span><h4>Elevation</h4><a class="name" href="https://huggingface.co/datasets/KenjiYoshida/equaltiles-mars-dem">equaltiles-mars-dem</a><p>About 212 m per height, above the areoid (the Martian “sea level”). MOLA and HRSC.</p><div class="chips"><span>HEALPix DEM</span><span>CC BY-SA 3.0</span></div></div>
+<div class="set"><span class="size">534 MB</span><h4>Colour</h4><a class="name" href="https://huggingface.co/datasets/KenjiYoshida/equaltiles-mars-color">equaltiles-mars-color</a><p>The Viking colour mosaic, about 212 m per pixel. Shadows are part of the pictures.</p><div class="chips"><span>WebP</span><span>public domain, with credit</span></div></div>
+</div>
+<div class="card"><h3>Venus<a class="live-link" href="https://www.ortho-earth.com/venus/">Open the globe</a></h3>
+<div class="set"><span class="size">47.8 MB</span><h4>Elevation</h4><a class="name" href="https://huggingface.co/datasets/KenjiYoshida/equaltiles-venus-dem">equaltiles-venus-dem</a><p>About 3 km per height, from Magellan radar altimetry. Gaps near the poles are interpolated.</p><div class="chips"><span>HEALPix DEM</span><span>public domain, with credit</span></div></div>
+<div class="set"><span class="size">2.02 GB</span><h4>Radar image</h4><a class="name" href="https://huggingface.co/datasets/KenjiYoshida/equaltiles-venus-color">equaltiles-venus-color</a><p>The ground under the clouds in Magellan radar, about 190 m per pixel. Greyscale, not visible colour.</p><div class="chips"><span>WebP</span><span>public domain, with credit</span></div></div>
+</div>
+<div class="card"><h3>Mercury<a class="live-link" href="https://www.ortho-earth.com/mercury/">Open the globe</a></h3>
+<div class="set"><span class="size">137 MB</span><h4>Elevation</h4><a class="name" href="https://huggingface.co/datasets/KenjiYoshida/equaltiles-mercury-dem">equaltiles-mercury-dem</a><p>About 610 m per height, from MESSENGER stereo pictures and laser altimetry.</p><div class="chips"><span>HEALPix DEM</span><span>public domain, with credit</span></div></div>
+<div class="set"><span class="size">66.2 MB</span><h4>Enhanced colour</h4><a class="name" href="https://huggingface.co/datasets/KenjiYoshida/equaltiles-mercury-color">equaltiles-mercury-color</a><p>MESSENGER colour, about 610 m per pixel. Colours are stretched to show differences in the rock.</p><div class="chips"><span>WebP</span><span>public domain, with credit</span></div></div>
+</div>
+</div>
+
+<div class="text">
 <h3>Read the tiles</h3>
 <p>A tile is addressed by its face and its place in that face's quadtree:</p>
 <pre>base = https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mlt/resolve/main/
@@ -179,7 +210,7 @@ const { face, ix, iy } = cellOf(12, npix);        // face{face}.pmtiles, z 12, x
 </section>
 
 <footer>
-<p>Data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL) · © <a href="https://mapterhorn.com/attribution">Mapterhorn</a>, incl. Copernicus GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA) · 出典：国土地理院 (Geospatial Information Authority of Japan)、測量法に基づく国土地理院長承認(使用)R 8JHs 701 · GEBCO 2026 Grid · ESA WorldCover project 2021 / contains modified Copernicus Sentinel data (2021) · Overture Maps Foundation · and the other sources in <a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md">DATA.md</a>.</p>
+<p>Data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL) · © <a href="https://mapterhorn.com/attribution">Mapterhorn</a>, incl. Copernicus GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA) · 出典：国土地理院 (Geospatial Information Authority of Japan)、測量法に基づく国土地理院長承認(使用)R 8JHs 701 · GEBCO 2026 Grid · ESA WorldCover project 2021 / contains modified Copernicus Sentinel data (2021) · Overture Maps Foundation · Moon: NASA LRO LOLA Team, NASA / JAXA SELENE/Kaguya Team (SLDEM2015), NASA SVS CGI Moon Kit, LROC (NASA/GSFC/ASU) · Mars: NASA/GSFC MOLA, ESA/DLR/FU Berlin HRSC (CC BY-SA 3.0 IGO), NASA/JPL Viking, USGS, NASA Ames · Venus: NASA/JPL Magellan, USGS · Mercury: NASA/JHUAPL/Carnegie Institution of Washington MESSENGER, USGS · and the other sources in <a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md">DATA.md</a>.</p>
 <p>Code: MIT. Specification: CC BY 4.0. Maintained by Kenji Yoshida. EqualTiles is an independent, unfunded open project.</p>
 </footer>
 </div>
