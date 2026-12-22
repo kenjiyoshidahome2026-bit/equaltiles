@@ -55,7 +55,7 @@ Live globes: [Moon](https://www.ortho-earth.com/moon/), [Mars](https://www.ortho
 
 - OpenStreetMap: © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Bundles made from OSM are ODbL.
 - Mapterhorn terrain (land elevation): © Mapterhorn (<https://mapterhorn.com/attribution>), compiled from 145 sources incl. Copernicus GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), USGS 3DEP, swisstopo swissALTI3D, IGN RGE ALTI and national agencies.
-- Japan elevation: 出典：国土地理院 基盤地図情報 数値標高モデル 10 m メッシュ（DEM10B）(Geospatial Information Authority of Japan). 測量法に基づく国土地理院長の承認（使用）申請中・申請ID：xr4ycvzznu_20261209_054122.
+- Japan elevation: 出典：国土地理院 基盤地図情報 数値標高モデル 10 m メッシュ（DEM10B）(Geospatial Information Authority of Japan). 測量法に基づく国土地理院長承認(使用)R 8JHs 701.
 - GEBCO 2026 Grid: GEBCO Compilation Group (2026), sea floor.
 - GHS-BUILT-H R2023A (European Commission, Joint Research Centre), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): used to estimate the ground in cities that only have GLO-30.
 - Smart Maps Global Elevation Tiles (GEL), CC0: water and coastline mask of the two coarsest elevation levels.
