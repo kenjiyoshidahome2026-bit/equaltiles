@@ -143,7 +143,20 @@ Next to the archives sits `index.json`:
 `lat` is `"authalic"` or `"geodetic"` (section 2; missing means geodetic). `ellipsoid` is `"WGS84"`, `"GRS80"`, `"MOON"`, `"MERCURY"`, `"VENUS"` or `"MARS"`
 (missing means WGS84).
 
-Elevation and raster bundles add `kind`, `format`, `encoding` and `width`.
+`kind` says what the tiles hold. A catalog without `kind` describes vector tiles (MVT or MLT, 3D meshes included).
+
+| `kind` | Tiles | Other fields |
+|---|---|---|
+| (missing) | vector tiles (section 5) | `format`: `"mvt"` (default) or `"mlt"`; `layers`; `extent` |
+| `"raster-dem"` | elevation | `format`, `encoding`, `width` |
+| `"raster"` | images | `format`, `width` |
+| `"surfels"` | point-cloud splats (oriented discs) | `format`: `"mlt"`; `encoding`: the payload and its version, such as `"surfel-block-v6"` |
+
+- A reader must skip a bundle whose `kind` it does not know. It must not guess from `format`: a surfel bundle is
+  `"mlt"` too, and a vector reader would open it and show nothing.
+- `extent` is only for MVT and MLT geometry. Where another payload has its own integer grid, `encoding` implies it.
+- The surfel payload is defined outside this specification, by the
+  [Dorayaki](https://github.com/dwg7/dorayaki/blob/main/documents/format.md) project, and is experimental.
 
 Bundles meant to sit on top of another one say how:
 
