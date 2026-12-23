@@ -115,6 +115,9 @@ z = Norder      x = ix      y = iy      (y is not flipped)
 ```
 
 - Files: `face{f}.pmtiles`, f = 0..11; only faces that have tiles.
+- A face too large for one file (some hosts cap a file at 50 GB) may move its fine orders into parts: one archive per
+  tile of a chosen order `P`, named `face{f}-{P}-{ix}-{iy}.pmtiles`, holding every tile from order `M` down that lies
+  inside that tile. `face{f}.pmtiles` keeps the orders above `M`. The catalog lists the parts (section 7).
 - The archive metadata carries a `healpix` section: `{ "scheme": "healpix-face", "face": f, "z": "Norder", "x": "ix", "y": "iy", "extent": 4096, "tileY": "up" }`.
 - These archives are **not** Web Mercator. A Mercator viewer will open them but place everything wrongly.
 
@@ -164,6 +167,16 @@ Bundles meant to sit on top of another one say how:
 - `covers: ["buildings"]`: per tile, the reader drops only those features of the named layers below whose
   representative point lies under this bundle's mesh triangles (seen from above). Neighbours across
   the edge of the overlay stay. Such a bundle uses the same order as the buildings bundle below.
+
+A bundle split into parts (section 6) adds:
+
+```json
+"parts": { "order": 10, "minOrder": 13, "files": [{ "face": 1, "ix": 477, "iy": 400, "file": "face1-10-477-400.pmtiles", "tiles": 9, "bytes": 789 }] }
+```
+
+A tile of order `z ≥ minOrder` is read from the part whose `ix`, `iy` equal the tile's own shifted right by `z − order`;
+no such part means no tile. Tiles of order `z < minOrder` stay in `faces`. `tiles` and `bytes` at the top count both.
+
 A reader starts from `index.json`, picks faces from the view, and reads tiles by HTTP range requests.
 
 ## 8. Reference implementation
