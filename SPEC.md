@@ -206,3 +206,8 @@ of section 2 (exact formula and its inverse by Newton's method; `setHpxEllipsoid
 `tests/healpix.mjs` checks it against healpy 1.20 on a sphere (where the authalic latitude is the latitude itself),
 checks by numerical integration that the area south of a latitude is the share (1 + z) / 2 of the ellipsoid on WGS84 and Mars,
 and checks the tile numbers against the bakers of the published bundles.
+
+`lib/reader.ts` reads bundles as sections 6 and 7 describe (catalog, faces and parts, PMTiles by range requests), and
+`lib/cli.ts` is its command-line tool. `python/equaltiles` is a second implementation of sections 1–7 and of the hpxd
+decoder in Python; `python/tests` checks it against answers written by the JavaScript code (`tests/fixtures/crosscheck.json`)
+and both readers against the same small bundle (`tests/fixtures/dem/`).

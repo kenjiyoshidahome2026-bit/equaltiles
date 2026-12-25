@@ -17,6 +17,28 @@ All Earth bundles use the authalic latitude on WGS84 (`"lat": "authalic"` in `in
 | [`equaltiles-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-dem) | Land and sea-floor elevation, whole metres (`hpxd` v4) | 0, 1, 3, 5, 7, 9 | 0.72 million | 19.4 GB |
 | [`equaltiles-sentinel2`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-sentinel2) | Sentinel-2 true colour of all land, about 12 m per pixel (WebP) | 0–11 | | 99.2 GB |
 
+### Layers and properties (Earth vector bundles)
+
+Coordinates follow SPEC section 5 (extent 4096 for every layer). `npx equaltiles geojson <bundle> <lon> <lat>` gives them as GeoJSON in longitude and latitude.
+
+- `equaltiles-osm-mlt`: layers `earth` (land), `water`, `landuse` and `roads`. Each level keeps what reads at its scale, and
+  a layer the level has nothing for is left out of the tile: levels 0 and 2 hold only land and water; at level 4 the roads are only highways,
+  at level 8 highways, major roads and railways, at level 12 every class.
+  - `roads.kind`: `highway`, `major_road`, `minor_road`, `path`, `rail`.
+  - `roads.is_tunnel` (true; absent on roads outside tunnels), `is_bridge`, `layer` (OpenStreetMap `layer`, −5 … 5, absent when 0).
+  - `roads.tun`, on tunnels only: the portals of the whole tunnel, as `"lon,lat,height;lon,lat,height"` (degrees, metres of ground at the portal,
+    0.5 m steps). The baker joins the OpenStreetMap tunnel ways end to end and takes the ends of the joined line, so the portals belong to the
+    whole tunnel, not to the piece of it inside the tile: they may lie outside the tile, kilometres from the piece's ends.
+    Lines with the same properties are joined into one feature per tile, but each tunnel keeps its own `tun`, so tunnels stay separate:
+    count roads by length, not by features (around Tokyo at level 4, 429 of 441 highway features are tunnels, but only 6% of the length).
+- `equaltiles-osm-mlt/places/`: points with `name`, `name:en` (and other `name:xx` where OpenStreetMap has them), `kind`, `minzoom`,
+  and where known `kind_detail`, `population`, `wikidata`.
+- `equaltiles-osm`: layer `buildings` with `ground` on every building (metres, 0.5 m steps: the ground at its foot, from `equaltiles-dem`),
+  and `height` and `min_height` (metres) where OpenStreetMap has them. A building is whole in the one tile that holds its centre (SPEC section 5).
+
+Elevation follows its sources, and the finest level (9) has pixels of about 25 m. Sharp summits come out lower than their surveyed height:
+Mount Everest is 8,735 m in `equaltiles-dem`, because the source there, Copernicus GLO-30 (a radar surface model), has 8,738 m at the summit (surveyed: 8,849 m).
+
 ## The Moon and the planets
 
 Each body is tiled on its own sphere or ellipsoid, named by `ellipsoid` in `index.json` ([`SPEC.md`](SPEC.md) §2).

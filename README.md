@@ -11,7 +11,7 @@ Instead of Web Mercator it cuts the Earth with the [HEALPix](https://healpix.sou
 - Tiles are plain files: one [PMTiles](https://docs.protomaps.com/pmtiles/) archive per base face.
   Any static host or object store can serve them. There is no tile server.
 
-This repository holds the specification, the index math and its tests.
+This repository holds the specification, the index math, readers for JavaScript and Python, and their tests.
 
 | | |
 |---|---|
@@ -20,7 +20,61 @@ This repository holds the specification, the index math and its tests.
 | [`lib/healpix.ts`](lib/healpix.ts) | Index math: lon/lat ⇄ face (x, y) ⇄ NESTED number, parents, children, neighbours, with the authalic latitude on the ellipsoid (WGS84 by default). No dependencies |
 | [`lib/healpix-near.ts`](lib/healpix-near.ts) | Nearest-point search on the grid: 32-bit keys, disc cover, k nearest |
 | [`lib/hpxd.ts`](lib/hpxd.ts) | Encoder and decoder of the `hpxd` elevation tiles ([`HPXD.md`](HPXD.md)) |
+| [`lib/reader.ts`](lib/reader.ts) | Reader for bundles over HTTP or on disk: catalog, PMTiles, elevation at a point, vector tiles as GeoJSON |
+| [`lib/cli.ts`](lib/cli.ts) | Command-line tool `equaltiles` (JSON output) |
+| [`python/`](python) | The same reader in Python (standard library only), with its own tests against the JavaScript answers |
 | [`tests/`](tests) | Checks against healpy 1.20 reference values, equal area on the ellipsoid, and the bakers' tile numbers |
+
+## Use it from code (or from an AI agent)
+
+Everything below reads the public data on Hugging Face directly: no key, no sign-up, no tile server.
+Longitude and latitude are in degrees (east longitude, geodetic latitude). A machine-readable summary is at
+<https://equaltiles.org/llms.txt>.
+
+**Command line** (Node 22.6+), prints JSON:
+
+```
+npx equaltiles elevation 138.7274 35.3606                      # height of Mount Fuji in metres
+npx equaltiles elevation -3.6 26.1 --src moon-dem              # the Moon (also mars-dem, mercury-dem, venus-dem)
+npx equaltiles geojson osm-buildings 139.7671 35.6812 --layer buildings   # buildings around Tokyo Station as GeoJSON
+npx equaltiles cell 139.767 35.681 --order 12                  # which tile holds a point
+npx equaltiles datasets                                        # all data sets and their URLs
+```
+
+**JavaScript** (Node 22.6+ or a browser):
+
+```js
+import { openBundle } from "equaltiles/reader";
+
+const dem = await openBundle("dem");                   // a data set name, a bundle URL, or (Node) a folder on disk
+const e = await dem.elevation(138.7274, 35.3606);      // { height, pixel, order, npix, resolution }
+console.log(e.height, "m, from order", e.order, "pixels of", Math.round(e.resolution), "m");
+
+const osm = await openBundle("osm-buildings");         // vector tiles (MLT) are decoded with @maplibre/mlt, installed with the package
+const layers = await osm.features(12, 139.7671, 35.6812);   // { buildings: FeatureCollection, … } in lon/lat
+console.log(layers.buildings.features.length, "buildings");
+```
+
+**Python** (3.9+, standard library only):
+
+```python
+from equaltiles import open_bundle
+
+dem = open_bundle("dem")
+e = dem.elevation(138.7274, 35.3606)        # Elevation(height=…, pixel=…, order=…, npix=…, resolution=…)
+print(e.height)
+
+s2 = open_bundle("sentinel2")
+t = s2.tile_at(139.767, 35.681, 8)          # the order-8 tile over Tokyo: t.npix, t.face, t.ix, t.iy
+webp = s2.tile(8, t.npix)                   # its image, as stored (WebP bytes)
+```
+
+`python -m equaltiles elevation 138.7274 35.3606` works too. Python reads elevation, images and raw tiles;
+for vector tiles as GeoJSON call the `npx equaltiles geojson` tool.
+
+How the steps go, if you write your own reader: point → face and tile (`lib/healpix.ts`, SPEC sections 2–4) →
+`face{f}.pmtiles` at z = order, x = ix, y = iy (SPEC section 6) → decode the tile (MLT, WebP, or `hpxd`, which needs the
+coarser tiles above it: HPXD.md section 4) → the pixel (SPEC section 5).
 
 ## Quick look
 
@@ -35,11 +89,15 @@ const around = hpxNeighbors(order, npix);            // the 8 neighbours, across
 // another body: setHpxEllipsoid(cat.ellipsoid)  ("GRS80", "MOON", "MARS", "MERCURY", "VENUS")
 ```
 
-Run the tests (Node 22.6 or newer, which runs TypeScript directly):
+Run the tests (Node 22.6 or newer, which runs TypeScript directly), and those of the Python package:
 
 ```
 npm test
+python3 -m unittest discover -s python/tests
 ```
+
+`npm run build` writes the npm package to `dist/`. `node tools/make-reader-fixture.mjs` remakes the small test bundle
+and the cross-check answers in `tests/fixtures/` that both readers are checked against.
 
 ## Status
 

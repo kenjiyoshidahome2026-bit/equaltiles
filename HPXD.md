@@ -217,4 +217,5 @@ bytes past the end read as 0
 
 `lib/hpxd.ts` (MIT) encodes and decodes all four versions and builds the predictions; `tests/hpxd.mjs` checks the round trip
 and the error bound. `site/viewer/hpxd.js` is the viewer's copy of the decoder, and `site/viewer/sources.js` (`dem()`)
-walks the ancestors.
+walks the ancestors, as does `lib/reader.ts` (`Bundle.dem()`, `Bundle.elevation()`). `python/equaltiles/hpxd.py` is a decoder in Python
+that gives the same heights bit for bit (`python/tests`).

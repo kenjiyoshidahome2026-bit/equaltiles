@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "equaltiles"
+version = "0.1.0"
+description = "EqualTiles: equal-area map tiles for the whole globe (HEALPix x ellipsoid). Index math, hpxd elevation decoder, and a reader for the public data"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["healpix", "equal-area", "tiles", "pmtiles", "elevation", "dem", "globe", "gis"]
+classifiers = ["Programming Language :: Python :: 3", "Topic :: Scientific/Engineering :: GIS"]
+
+[project.urls]
+Homepage = "https://equaltiles.org"
+Source = "https://github.com/kenjiyoshidahome2026-bit/equaltiles"
+Specification = "https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/SPEC.md"
+
+[project.scripts]
+equaltiles-py = "equaltiles.__main__:main"
+
+[tool.setuptools]
+packages = ["equaltiles"]

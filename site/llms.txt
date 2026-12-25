@@ -1,0 +1,46 @@
+# EqualTiles
+
+> Equal-area map tiles for the whole globe, on the HEALPix grid with the authalic latitude on the ellipsoid
+> (EqualTiles = HEALPix × ellipsoid). Open specification (CC BY 4.0), MIT code, and open data on Hugging Face
+> for the Earth (OpenStreetMap base map and buildings, elevation, Sentinel-2 imagery), the Moon, Mars, Mercury and Venus.
+> Plain files read with HTTP range requests: no key, no sign-up, no tile server.
+
+## Quickest ways to get data (all print or return JSON; lon/lat in degrees, east longitude (any value, it wraps), geodetic latitude −90 … 90)
+
+- Height at a point: `npx equaltiles elevation 138.7274 35.3606` (Node 22.6+) or `python -m equaltiles elevation 138.7274 35.3606` (pip install equaltiles). Other bodies: `--src moon-dem|mars-dem|mercury-dem|venus-dem`.
+- Buildings or roads around a point as GeoJSON: `npx equaltiles geojson osm-buildings 139.7671 35.6812 --layer buildings`; base map layers: `npx equaltiles geojson osm <lon> <lat> --order 12`.
+- Exit codes: 0 ok, 1 bad input or error, 3 tile not stored. A tile missing at a fine order means the coarser one is used; outputs say which order was used.
+- Which tile holds a point: `npx equaltiles cell <lon> <lat> --order 12` → npix, face, ix, iy, file, boundary.
+- Raw tile bytes (WebP, MLT, hpxd): `npx equaltiles tile <src> <order> <npix> -o out.bin`.
+- List of data sets and URLs: `npx equaltiles datasets`.
+- JavaScript: `import { openBundle } from "equaltiles/reader"; const dem = await openBundle("dem"); (await dem.elevation(lon, lat)).height`.
+- Python: `from equaltiles import open_bundle; open_bundle("dem").elevation(lon, lat).height` (standard library only; no MLT decoder in Python, use the npx tool for vector tiles).
+
+## Data sets (short name → Hugging Face folder; each folder has index.json and face{0..11}.pmtiles)
+
+- dem → https://huggingface.co/datasets/KenjiYoshida/equaltiles-dem/resolve/main/ : Earth land and sea-floor elevation, whole metres, hpxd v4, orders 0, 1, 3, 5, 7, 9. Japan from GSI DEM10B.
+- osm → https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mlt/resolve/main/ : OpenStreetMap base map (land, water, land use, roads), MLT vector, orders 0, 2, 4 … 12. ODbL.
+- osm-places → https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mlt/resolve/main/places/ : place names, MLT, orders 2, 6, 10. ODbL.
+- osm-buildings → https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm/resolve/main/ : OpenStreetMap buildings with height, min_height and ground (metres), MLT, order 12. ODbL.
+- sentinel2 → https://huggingface.co/datasets/KenjiYoshida/equaltiles-sentinel2/resolve/main/ : Sentinel-2 true colour of all land, about 12 m per pixel, WebP, orders 0–11 (catalogs index-face{f}.json).
+- moon-dem, moon-color, mars-dem, mars-color, mercury-dem, mercury-color, venus-dem, venus-color → https://huggingface.co/datasets/KenjiYoshida/equaltiles-<name>/resolve/main/ : elevation (hpxd v3) and colour (WebP) of each body, on its own sphere or ellipsoid.
+- Layers and properties of the vector bundles (roads.kind, is_tunnel, tun, buildings ground/height, places name:xx …): DATA.md, section "Layers and properties".
+- Sources, licenses and attribution for each: https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md
+
+## Rules a reader must follow (summary of SPEC.md)
+
+- index.json must say "lat": "authalic"; "ellipsoid" is WGS84 (default), GRS80, MOON, MARS, MERCURY or VENUS. Never read one body's bundle as another's.
+- z = sin(authalic latitude), φ = east longitude; HEALPix NESTED. 12 base faces; order k has 12·4^k tiles; npix = face·4^k + interleave(ix, iy) (ix bits even, iy bits odd).
+- Archive: face{f}.pmtiles (PMTiles v3) with z = order, x = ix, y = iy (y not flipped). These are not Web Mercator tiles.
+- Raster/elevation pixel (col, row) of a W×W tile is centred at x = (ix + (col+0.5)/W)/2^k, y = (iy + (row+0.5)/W)/2^k; row 0 is south.
+- Vector (MVT/MLT): coordinates are face coordinates scaled to 0..extent (4096), y points up.
+- hpxd elevation tiles are raw-DEFLATE; each is a difference from a coarser tile, so decode the ancestors first (HPXD.md section 4). A missing tile at a held order means "use the coarser one".
+
+## Documents
+
+- [Specification](https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/SPEC.md): faces, numbering, in-tile coordinates, archives, catalog
+- [hpxd elevation format](https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/HPXD.md)
+- [Data sets](https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md)
+- [README with code examples](https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/README.md)
+- [Reference code](https://github.com/kenjiyoshidahome2026-bit/equaltiles/tree/main/lib) (TypeScript, MIT) and [Python package](https://github.com/kenjiyoshidahome2026-bit/equaltiles/tree/main/python)
+- [Viewer](https://equaltiles.org/viewer/): `?src=dem|osm|sentinel2|moon|mars|…`, `#lon/lat/height_in_m`

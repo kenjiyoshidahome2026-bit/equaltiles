@@ -1,0 +1,31 @@
+# Publishes the npm package and the Python package when a release is published (tag v0.1.0 …).
+# Both use trusted publishing (no tokens in the repository): set it up once on npmjs.com (package settings →
+# Trusted publisher → GitHub Actions, this repository, workflow publish.yml) and on pypi.org
+# (Publishing → add a pending publisher: project equaltiles, this repository, workflow publish.yml, environment pypi).
+name: publish
+on:
+  release: { types: [published] }
+permissions: { contents: read }
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, registry-url: "https://registry.npmjs.org" }
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm publish --provenance --access public
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m unittest discover -s python/tests
+      - run: pip install build && python -m build python -o python/dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with: { packages-dir: python/dist }
