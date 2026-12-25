@@ -6,7 +6,7 @@
 <title>EqualTiles: equal-area map tiles for the whole Earth</title>
 <meta name="description" content="Why is this map fast and clean? Because it is drawn on EqualTiles: open, equal-area map tiles for the whole Earth, built on the HEALPix grid. Base map, buildings, elevation and Sentinel-2 imagery, free to read.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta property="og:title" content="EqualTiles: Equal to all, fair to Earth">
+<meta property="og:title" content="EqualTiles: an Earth map, not a world map">
 <meta property="og:description" content="Open, equal-area map tiles for the whole Earth, poles included. Base map, buildings, elevation and satellite imagery as plain PMTiles files.">
 <meta property="og:image" content="https://equaltiles.org/alps.webp">
 <style>
@@ -26,6 +26,9 @@ nav .menu a:hover { color:var(--fg); }
 header.hero { padding:36px 0 28px; }
 .eyebrow { color:var(--accent); font-weight:600; font-size:15px; letter-spacing:0.02em; margin:0 0 10px; }
 h1 { font-size:clamp(38px,6vw,60px); line-height:1.05; margin:0 0 14px; letter-spacing:-0.025em; }
+h1.title { display:flex; align-items:center; gap:0.22em; font-size:clamp(52px,9vw,96px); margin:0 0 12px; }
+h1.title svg.logo-big { width:1em; height:1em; flex:none; margin:0; }
+.tagline { white-space:nowrap; font-size:min(34px,4.2vw); font-weight:700; line-height:1.2; letter-spacing:-0.015em; margin:0 0 16px; }
 .lead { font-size:clamp(19px,2.2vw,23px); color:var(--muted); margin:0 0 26px; max-width:720px; line-height:1.45; }
 .cta a { display:inline-block; margin:0 10px 10px 0; padding:10px 18px; border-radius:999px; font-weight:600; font-size:15px; text-decoration:none; border:1px solid var(--line); color:var(--fg); background:var(--card); }
 .cta a.primary { background:var(--fg); color:var(--bg); border-color:var(--fg); }
@@ -89,8 +92,8 @@ footer p { margin:0 0 10px; }
 </nav>
 
 <header class="hero">
-<p class="eyebrow">Equal to all, fair to Earth.</p>
-<h1>An Earth map,<br>not a world map.</h1>
+<h1 class="title"><svg class="logo-big" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"><circle cx="50" cy="50" r="45" stroke-width="6"/><path d="M50.00 80.00 L44.05 74.00 L28.20 60.12 L21.91 54.13 L18.18 50.00 L19.47 48.50 L25.75 42.12 L43.23 26.75 L50.00 20.00 L56.36 26.38 L71.38 39.50 L77.35 45.12 L81.82 50.00 L78.45 53.75 L74.65 57.50 L56.77 73.25 L50.33 79.62Z" fill="currentColor" stroke="none"/><path d="M81.82 50.00 L78.57 46.38 L74.65 42.50 L56.64 26.62 L50.00 20.00 M83.54 20.00 L80.27 16.70 L76.62 13.72 L72.62 11.10 L68.41 8.94 L64.06 7.25 L59.44 6.00 L54.74 5.25 L50.00 5.00 M81.82 50.00 L84.92 45.88 L87.20 41.88 L88.64 38.00 L89.25 34.25 L89.05 30.62 L88.03 27.00 L86.22 23.50 L83.54 20.00 M50.00 20.00 L50.00 5.00 M16.46 20.00 L19.73 16.70 L23.38 13.72 L27.38 11.10 L31.59 8.94 L35.94 7.25 L40.56 6.00 L45.26 5.25 L50.00 5.00 M18.18 50.00 L15.08 45.88 L12.80 41.88 L11.36 38.00 L10.75 34.25 L10.95 30.62 L11.97 27.00 L13.78 23.50 L16.46 20.00 M18.18 50.00 L21.43 46.38 L25.35 42.50 L43.36 26.62 L50.00 20.00 M50.00 80.00 L43.36 73.38 L25.35 57.50 L21.43 53.63 L18.18 50.00 M50.00 80.00 L56.64 73.38 L74.65 57.50 L78.57 53.63 L81.82 50.00 M83.54 80.00 L86.22 76.50 L88.03 73.00 L89.05 69.38 L89.25 65.75 L88.64 62.00 L87.20 58.13 L84.92 54.13 L81.82 50.00 M16.46 80.00 L13.78 76.50 L11.97 73.00 L10.95 69.38 L10.75 65.75 L11.36 62.00 L12.80 58.13 L15.08 54.13 L18.18 50.00 M50.00 95.00 L50.00 80.00 M50.00 95.00 L54.74 94.75 L59.44 94.00 L64.06 92.75 L68.41 91.06 L72.62 88.90 L76.62 86.28 L80.27 83.30 L83.54 80.00 M50.00 95.00 L45.26 94.75 L40.56 94.00 L35.94 92.75 L31.59 91.06 L27.38 88.90 L23.38 86.28 L19.73 83.30 L16.46 80.00" stroke-width="5"/></g></svg>EqualTiles</h1>
+<p class="tagline">This is an Earth map, not a world map.</p>
 <p class="lead">Why is this map fast and clean, from the Alps to the poles? Because it is drawn on <b>EqualTiles</b>: open map tiles that cut the whole Earth into pieces of exactly the same area.</p>
 <p class="cta"><a class="primary" href="/viewer/">Open the viewer</a><a href="#data">Get the data</a><a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/SPEC.md">Read the spec</a></p>
 <figure class="shot">
@@ -123,7 +126,7 @@ footer p { margin:0 0 10px; }
 </div>
 <figure class="live">
 <iframe src="globe/" title="A small HEALPix globe you can turn: NASA Blue Marble on HEALPix tiles" loading="lazy"></iframe>
-<figcaption>Turn it yourself: the first sketch of EqualTiles, NASA Blue Marble on HEALPix tiles of levels 0 to 2. Drag to rotate, wheel or pinch to zoom, and open the panel to see the tile borders and which tiles are loaded. <a href="globe/">Open full screen</a>.</figcaption>
+<figcaption>Turn it yourself: the first sketch of EqualTiles, NASA Blue Marble on HEALPix tiles of levels 0 to 2. Drag to rotate, wheel or pinch to zoom, and open the panel to see the tile borders and which tiles are loaded. <a href="/viewer/">Open the viewer</a>.</figcaption>
 </figure>
 <figure class="cmp text">
 <div>
