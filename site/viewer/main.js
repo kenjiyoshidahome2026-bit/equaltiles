@@ -1,14 +1,22 @@
 import { Globe } from "./globe.js";
 import { openBundle } from "./sources.js";
 import { stats } from "./pmtiles.js";
-import { FACE_NAMES, tileSide } from "./hpx.js";
+import { FACE_NAMES, R_AUTH, tileSide } from "./hpx.js";
 
 const HF = "https://huggingface.co/datasets/KenjiYoshida/";
+const body = (name, label) => ({ label, url: HF + `equaltiles-${name}/resolve/main/`, group: "Moon and planets" });
 export const PRESETS = {
-	sentinel2: { label: "Sentinel-2 imagery", url: HF + "equaltiles-sentinel2/resolve/main/" },
-	osm: { label: "OpenStreetMap base map (+ buildings from Norder 12)", url: HF + "equaltiles-osm-mlt/resolve/main/", overlays: [HF + "equaltiles-osm/resolve/main/"] },
-	dem: { label: "Elevation", url: HF + "equaltiles-dem/resolve/main/" },
-	buildings: { label: "Buildings (OpenStreetMap)", url: HF + "equaltiles-osm/resolve/main/" },
+	sentinel2: { label: "Sentinel-2 imagery", url: HF + "equaltiles-sentinel2/resolve/main/", group: "Earth" },
+	osm: { label: "OpenStreetMap base map (+ buildings from Norder 12)", url: HF + "equaltiles-osm-mlt/resolve/main/", overlays: [HF + "equaltiles-osm/resolve/main/"], group: "Earth" },
+	dem: { label: "Elevation", url: HF + "equaltiles-dem/resolve/main/", group: "Earth" },
+	moon: body("moon-color", "Moon"),
+	"moon-dem": body("moon-dem", "Moon elevation"),
+	mars: body("mars-color", "Mars"),
+	"mars-dem": body("mars-dem", "Mars elevation"),
+	mercury: body("mercury-color", "Mercury"),
+	"mercury-dem": body("mercury-dem", "Mercury elevation"),
+	venus: body("venus-color", "Venus (radar)"),
+	"venus-dem": body("venus-dem", "Venus elevation"),
 };
 
 const $ = (id) => document.getElementById(id);
@@ -21,7 +29,14 @@ function showHint() {
 	if (!hint.hidden) hint.textContent = `This bundle starts at Norder ${b.minOrder}: zoom in to see it.`;
 }
 
-for (const [id, p] of Object.entries(PRESETS)) sel.add(new Option(p.label, id));
+{
+	const groups = new Map();
+	for (const [id, p] of Object.entries(PRESETS)) {
+		let g = groups.get(p.group);
+		if (!g) { g = document.createElement("optgroup"); g.label = p.group; groups.set(p.group, g); sel.append(g); }
+		g.append(new Option(p.label, id));
+	}
+}
 sel.add(new Option("Other bundle (URL)…", "custom"));
 
 // ---------- URL state: ?src=<preset or URL>&grid=1#lon/lat/height
@@ -31,6 +46,7 @@ if (h0.length === 3 && h0.every(Number.isFinite)) Object.assign(globe.view, { lo
 globe.setGrid(q.get("grid") === "1");
 $("grid").checked = globe.grid;
 let src = q.get("src") || "osm";
+if (src === "buildings") src = "osm";   // the buildings-only choice was folded into the base map (2026-12-25)
 if (PRESETS[src]) sel.value = src; else { sel.value = "custom"; custom.value = src; custom.hidden = false; }
 
 function saveUrl() {
@@ -97,7 +113,7 @@ const ptr = new Map();
 let saveTimer = 0;
 const moved = () => { globe.redraw(); clearTimeout(saveTimer); saveTimer = setTimeout(saveUrl, 300); };
 function pan(dx, dy) {
-	const v = globe.view, mpp = (2 * v.h * Math.tan(20 * Math.PI / 180)) / canvas.clientHeight, R = 6371000;
+	const v = globe.view, mpp = (2 * v.h * Math.tan(20 * Math.PI / 180)) / canvas.clientHeight, R = R_AUTH;
 	const k = Math.min(mpp / R, 0.02);   // radians per pixel
 	v.lat = Math.max(-89.9, Math.min(89.9, v.lat + (dy * k * 180) / Math.PI));
 	v.lon = ((v.lon - (dx * k * 180) / Math.PI / Math.max(0.05, Math.cos((v.lat * Math.PI) / 180)) + 540) % 360) - 180;
@@ -105,7 +121,7 @@ function pan(dx, dy) {
 }
 function zoom(f, cx, cy) {
 	const v = globe.view, before = cx != null ? globe.pick(cx, cy) : null;
-	v.h = Math.max(globe.minHeight(), Math.min(4e7, v.h * f));
+	v.h = Math.max(globe.minHeight(), Math.min(6.3 * R_AUTH, v.h * f));
 	const after = cx != null ? globe.pick(cx, cy) : null;
 	if (before && after && v.h < 5e6) {
 		v.lat = Math.max(-89.9, Math.min(89.9, v.lat + before[1] - after[1]));

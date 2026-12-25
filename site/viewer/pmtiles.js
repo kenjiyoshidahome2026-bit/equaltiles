@@ -33,8 +33,8 @@ function pump() {
 		for (const g of group) queue.splice(queue.indexOf(g), 1);
 		inflight++;
 		read(first.url, group[0].start, end).then((buf) => {
-			for (const g of group) g.resolve(new Uint8Array(buf, g.start - group[0].start, g.end - g.start));
-		}, (e) => { for (const g of group) g.reject(e); }).finally(() => { inflight--; pump(); });
+			for (const g of group) { const o = Math.min(g.start - group[0].start, buf.byteLength); g.resolve(new Uint8Array(buf, o, Math.min(g.end - g.start, buf.byteLength - o))); }   // the last read of a short file ends early
+		}).catch((e) => { for (const g of group) g.reject(e); }).finally(() => { inflight--; pump(); });
 	}
 }
 
@@ -66,12 +66,12 @@ async function read(url, start, end, tries = 0) {
 	const buf = await res.arrayBuffer();
 	stats.bytes += buf.byteLength;
 	if (res.status === 200) {   // the server ignored the range
-		if (buf.byteLength < end) throw new Error(`short read: ${url}`);
-		return buf.slice(start, end);
+		return buf.slice(start, end);   // a file shorter than the asked range ends early (the header read asks for 16 KB)
 	}
 	if (buf.byteLength !== end - start) {
 		if (buf.byteLength > end - start) return buf.slice(0, end - start);
-		throw new Error(`short read: ${url}`);
+		const total = +(/\/(\d+)$/.exec(res.headers.get("content-range") || "") || [])[1];
+		if (!(start + buf.byteLength >= total)) throw new Error(`short read: ${url}`);   // short only at the end of the file
 	}
 	return buf;
 }
