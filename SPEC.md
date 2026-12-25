@@ -110,11 +110,11 @@ A buildings tile may hold both layers, each with its own extent; a building is i
 
 Trees ride in the buildings bundle as a further layer `trees` (extent 4096), at the same order as the buildings:
 
-- Points (MultiPoint allowed). Trees with the same `kind`, `h` and `d` are grouped into one feature.
+- Points (MultiPoint allowed). Trees with the same `kind`, `h`, `d` and `ground` are grouped into one feature.
 - `kind`: 0 = conifer (drawn as a cone), 1 = broadleaf.
 - `h`: tree height in metres, in 0.25 m steps; 0 = unknown (the viewer picks a typical height).
 - `d`: crown diameter in metres, in 0.5 m steps; absent or 0 = unknown (the crown follows from `h`).
-- Trees carry no `ground`; a viewer stands them on its terrain.
+- `ground`: the height of the ground at the trunk, in metres (0.5 m steps), taken at bake time from the finest level of the elevation bundle, as for buildings. A viewer that uses it stands the tree there whether or not it reads the elevation bundle.
 - A viewer may hide the layer (an option) and need not draw it from far away. The reference viewer draws it from zoom 18 and only when the view is tilted.
 
 ## 6. Archives
