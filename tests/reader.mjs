@@ -65,7 +65,8 @@ for (const [lon, lat] of [[138.7274, 35.3606], [0, 0], [-73.98, 40.75], [12.5, 8
 	assert.ok(Math.abs(back[0] - ref[0]) < 1e-12 && Math.abs(back[1] - ref[1]) < 1e-12);
 }
 // bad input is refused, not answered
-await assert.rejects(b.elevation(200, 95), /not a point/);
+await assert.rejects(b.elevation(20, 95), /not a point/);
+assert.equal((await b.elevation(138.7274 + 360, 35.3606)).pixel, want.probes[0].pixel, "longitude wraps");
 await assert.rejects(b.tile(8, 12 * 4 ** 8), /not a tile of order 8/);
 await assert.rejects(b.tile(25, 0), /order must be/);
 // a catalog that is not on the authalic latitude is refused

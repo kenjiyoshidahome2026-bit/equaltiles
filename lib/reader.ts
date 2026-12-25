@@ -356,7 +356,8 @@ export class Bundle {
 }
 
 function checkPoint(lon: number, lat: number): void {
-	if (!Number.isFinite(lon) || !Number.isFinite(lat) || lat < -90 || lat > 90) throw new RangeError(`not a point: lon ${lon}, lat ${lat} (degrees; latitude −90 … 90)`);
+	// any finite longitude (it wraps around), latitude −90 … 90
+	if (!Number.isFinite(lon) || !Number.isFinite(lat) || lat < -90 || lat > 90) throw new RangeError(`not a point: lon ${lon}, lat ${lat} (degrees; latitude −90 … 90, longitude any, it wraps)`);
 }
 function checkOrder(order: number): void {
 	if (!Number.isInteger(order) || order < 0 || order > 24) throw new RangeError(`order must be an integer 0 … 24, got ${order}`);

@@ -84,4 +84,8 @@ def _run(ap, a) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except BrokenPipeError:  # `| head` stopped reading
+        sys.stderr.close()
+        sys.exit(0)

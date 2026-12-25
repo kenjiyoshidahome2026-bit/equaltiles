@@ -5,10 +5,11 @@
 > for the Earth (OpenStreetMap base map and buildings, elevation, Sentinel-2 imagery), the Moon, Mars, Mercury and Venus.
 > Plain files read with HTTP range requests: no key, no sign-up, no tile server.
 
-## Quickest ways to get data (all print or return JSON; lon/lat in degrees, east longitude, geodetic latitude)
+## Quickest ways to get data (all print or return JSON; lon/lat in degrees, east longitude (any value, it wraps), geodetic latitude −90 … 90)
 
 - Height at a point: `npx equaltiles elevation 138.7274 35.3606` (Node 22.6+) or `python -m equaltiles elevation 138.7274 35.3606` (pip install equaltiles). Other bodies: `--src moon-dem|mars-dem|mercury-dem|venus-dem`.
 - Buildings or roads around a point as GeoJSON: `npx equaltiles geojson osm-buildings 139.7671 35.6812 --layer buildings`; base map layers: `npx equaltiles geojson osm <lon> <lat> --order 12`.
+- Exit codes: 0 ok, 1 bad input or error, 3 tile not stored. A tile missing at a fine order means the coarser one is used; outputs say which order was used.
 - Which tile holds a point: `npx equaltiles cell <lon> <lat> --order 12` → npix, face, ix, iy, file, boundary.
 - Raw tile bytes (WebP, MLT, hpxd): `npx equaltiles tile <src> <order> <npix> -o out.bin`.
 - List of data sets and URLs: `npx equaltiles datasets`.
@@ -23,6 +24,7 @@
 - osm-buildings → https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm/resolve/main/ : OpenStreetMap buildings with height, min_height and ground (metres), MLT, order 12. ODbL.
 - sentinel2 → https://huggingface.co/datasets/KenjiYoshida/equaltiles-sentinel2/resolve/main/ : Sentinel-2 true colour of all land, about 12 m per pixel, WebP, orders 0–11 (catalogs index-face{f}.json).
 - moon-dem, moon-color, mars-dem, mars-color, mercury-dem, mercury-color, venus-dem, venus-color → https://huggingface.co/datasets/KenjiYoshida/equaltiles-<name>/resolve/main/ : elevation (hpxd v3) and colour (WebP) of each body, on its own sphere or ellipsoid.
+- Layers and properties of the vector bundles (roads.kind, is_tunnel, tun, buildings ground/height, places name:xx …): DATA.md, section "Layers and properties".
 - Sources, licenses and attribution for each: https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md
 
 ## Rules a reader must follow (summary of SPEC.md)

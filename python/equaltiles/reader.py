@@ -231,7 +231,7 @@ class Elevation:
 
 def _check_point(lon: float, lat: float) -> None:
     if not (math.isfinite(lon) and math.isfinite(lat)) or not -90 <= lat <= 90:
-        raise ValueError(f"not a point: lon {lon}, lat {lat} (degrees; latitude -90 ... 90)")
+        raise ValueError(f"not a point: lon {lon}, lat {lat} (degrees; latitude -90 ... 90, longitude any, it wraps)")
 
 
 def _check_order(order: int) -> None:
