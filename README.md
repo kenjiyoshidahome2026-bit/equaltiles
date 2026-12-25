@@ -47,7 +47,15 @@ implementation and are not in this repository yet.
 
 ## Viewer
 
-The reference viewer is [Ortho Earth](https://github.com/kenjiyoshidahome2026-bit/ortho-earth),
+[`site/viewer/`](site/viewer) is a simple viewer under the same MIT license: it opens one bundle
+straight from Hugging Face (or any folder with an `index.json`) and pastes its tiles flat on a WebGL2 globe,
+looking straight down. It reads the Sentinel-2 images, the OpenStreetMap base map and buildings (MLT) and the elevation
+(`hpxd`, drawn as height colours with hill shading), and can show the tile edges and the 12 base faces.
+Plain JavaScript with no build step: serve the `site/` folder and open `viewer/`. Options in the URL:
+`?src=sentinel2|osm|dem|buildings|<URL of a bundle folder>`, `&grid=1`, `#lon/lat/height_in_m`.
+Live: <https://equaltiles.org/viewer/>
+
+The full reference viewer is [Ortho Earth](https://github.com/kenjiyoshidahome2026-bit/ortho-earth),
 a WebGPU globe engine by the same author. It is a separate project with its own license (GPL-3.0).
 EqualTiles itself does not depend on it: any renderer can read the tiles.
 

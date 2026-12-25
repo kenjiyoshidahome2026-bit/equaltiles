@@ -8,5 +8,5 @@
 	"homepage": "https://equaltiles.org",
 	"engines": { "node": ">=22.6" },
 	"exports": { ".": "./lib/healpix.ts", "./near": "./lib/healpix-near.ts" },
-	"scripts": { "test": "node tests/healpix.mjs && node tests/healpix-near.mjs" }
+	"scripts": { "test": "node tests/healpix.mjs && node tests/healpix-near.mjs && node tests/viewer.mjs" }
 }

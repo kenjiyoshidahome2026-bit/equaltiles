@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EqualTiles viewer</title>
+<link rel="icon" href="../favicon.svg">
+<style>
+	html, body { margin: 0; height: 100%; background: #0a0d14; color: #e8ecf2; font: 13px/1.4 system-ui, sans-serif; overflow: hidden; }
+	#map { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+	#map:active { cursor: grabbing; }
+	#panel { position: fixed; top: 10px; left: 10px; max-width: min(380px, calc(100% - 20px)); background: rgba(10, 13, 20, 0.82); border-radius: 8px; padding: 10px 12px; backdrop-filter: blur(4px); }
+	#panel h1 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
+	#panel h1 a { color: inherit; text-decoration: none; }
+	#panel select, #panel input[type=url] { width: 100%; box-sizing: border-box; margin: 2px 0 6px; padding: 4px 6px; background: #1b2130; color: inherit; border: 1px solid #39425a; border-radius: 4px; font: inherit; }
+	#panel label { display: flex; gap: 6px; align-items: center; margin: 4px 0; cursor: pointer; }
+	#info { margin-top: 6px; color: #b9c2d2; }
+	#info .attr { margin-top: 6px; font-size: 11px; color: #8d97a9; max-height: 6em; overflow: auto; }
+	#status { position: fixed; left: 0; right: 0; bottom: 0; padding: 4px 10px; background: rgba(10, 13, 20, 0.75); color: #b9c2d2; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	#labels { position: fixed; inset: 0; pointer-events: none; }
+	#labels .face { position: absolute; transform: translate(-50%, -50%); font: 600 18px system-ui, sans-serif; color: #ff8a3d; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+	#hint { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(10, 13, 20, 0.85); padding: 6px 12px; border-radius: 6px; color: #ffd28a; }
+	.help { font-size: 11px; color: #8d97a9; margin-top: 6px; }
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="labels"></div>
+<div id="panel">
+	<h1><a href="../">EqualTiles</a> viewer</h1>
+	<select id="bundle" aria-label="Tile set"></select>
+	<input id="custom" type="url" placeholder="https://…/ (folder with index.json)" hidden>
+	<label><input id="grid" type="checkbox"> Show tile edges (G)</label>
+	<div id="info"></div>
+	<div class="help">Drag to move · wheel or pinch to zoom · double-click to zoom in</div>
+</div>
+<div id="hint" hidden></div>
+<div id="status"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
