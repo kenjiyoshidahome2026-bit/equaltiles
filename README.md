@@ -54,7 +54,7 @@ straight from Hugging Face (or any folder with an `index.json`) and pastes its t
 looking straight down. On the Earth it reads the Sentinel-2 images, the OpenStreetMap base map (MLT, with the buildings
 drawn on it from Norder 12) and the elevation (`hpxd`, drawn as height colours with hill shading); it also opens the
 Moon, Mars, Mercury and Venus (colour and elevation), each on its own ellipsoid from the bundle's `index.json`.
-It can show the tile edges and the 12 base faces.
+It can show the tile edges and the 12 base faces, and a height legend for elevation bundles.
 Plain JavaScript with no build step: serve the `site/` folder and open `viewer/`. Options in the URL:
 `?src=sentinel2|osm|dem|moon|moon-dem|mars|mars-dem|mercury|mercury-dem|venus|venus-dem|<URL of a bundle folder>`,
 `&grid=1`, `#lon/lat/height_in_m`.

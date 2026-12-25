@@ -98,7 +98,7 @@ footer p { margin:0 0 10px; }
 <p class="cta"><a class="primary" href="/viewer/">Open the viewer</a><a href="#data">Get the data</a><a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/SPEC.md">Read the spec</a></p>
 <figure class="shot">
 <img src="alps.webp" width="1200" height="708" alt="A tilted 3D view of the Bernese Alps and Lake Thun with shaded terrain, roads and place names, drawn from EqualTiles">
-<figcaption>The Bernese Oberland, live in the browser: base map, elevation and shading, all read from EqualTiles. Map data © OpenStreetMap contributors; terrain © Mapterhorn, Copernicus GLO-30 and swisstopo.</figcaption>
+<figcaption>An example drawn with EqualTiles: the Bernese Oberland, with base map, elevation and shading. Map data © OpenStreetMap contributors; terrain © Mapterhorn, Copernicus GLO-30 and swisstopo.</figcaption>
 </figure>
 </header>
 
@@ -114,8 +114,8 @@ footer p { margin:0 0 10px; }
 <div><h3>No seams, no hole</h3><b class="big">90° N–S</b><p>Shading, colours and roads are drawn on the tiles themselves, with no reprojection, so the poles are drawn like anywhere else.</p></div>
 </div>
 <div class="duo">
-<figure style="margin:0"><img src="zurich.webp" width="1280" height="708" alt="Zurich in 3D with buildings, streets and the river Limmat"><figcaption>Zurich: buildings, streets and names from the same tiles.</figcaption></figure>
-<figure style="margin:0"><img class="globe-bg" src="globes.webp" width="1000" height="500" alt="The Arctic and the Antarctic on the globe, drawn without gaps"><figcaption>The Arctic and the Antarctic: no gap and no stretching at the poles.</figcaption></figure>
+<figure style="margin:0"><img src="zurich.webp" width="1280" height="708" alt="Zurich in 3D with buildings, streets and the river Limmat"><figcaption>An example drawn with EqualTiles: Zurich, with buildings, streets and names.</figcaption></figure>
+<figure style="margin:0"><img class="globe-bg" src="globes.webp" width="1000" height="500" alt="The Arctic and the Antarctic on the globe, drawn without gaps"><figcaption>An example drawn with EqualTiles: the Arctic and the Antarctic, with no gap and no stretching at the poles.</figcaption></figure>
 </div>
 </section>
 
@@ -167,7 +167,7 @@ footer p { margin:0 0 10px; }
 <a class="card" href="https://huggingface.co/datasets/KenjiYoshida/equaltiles-sentinel2"><span class="size">99.2 GB</span><h3>Satellite imagery</h3><span class="name">equaltiles-sentinel2</span><p>True-colour Sentinel-2 of all land, about 12 m per pixel everywhere, from the ESA WorldCover 2021 composite. Sea is transparent.</p><div class="chips"><span>WebP</span><span>CC BY 4.0</span></div></a>
 </div>
 <div class="text">
-<p>The live globe also reads a richer buildings set, made from Overture Maps with national 3D buildings (roof shapes) for the Netherlands, Switzerland, Luxembourg, Estonia and Japan. Sources and licenses are in <a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md">DATA.md</a>.</p>
+<p>Sources and licenses are in <a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md">DATA.md</a>.</p>
 </div>
 
 <div class="text" id="planets">
@@ -213,7 +213,7 @@ const { face, ix, iy } = cellOf(12, npix);        // face{face}.pmtiles, z 12, x
 </section>
 
 <footer>
-<p>Data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL) · © <a href="https://mapterhorn.com/attribution">Mapterhorn</a>, incl. Copernicus GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA) · 出典：国土地理院 (Geospatial Information Authority of Japan)、測量法に基づく国土地理院長承認(使用)R 8JHs 701 · GEBCO 2026 Grid · ESA WorldCover project 2021 / contains modified Copernicus Sentinel data (2021) · Overture Maps Foundation · Moon: NASA LRO LOLA Team, NASA / JAXA SELENE/Kaguya Team (SLDEM2015), NASA SVS CGI Moon Kit, LROC (NASA/GSFC/ASU) · Mars: NASA/GSFC MOLA, ESA/DLR/FU Berlin HRSC (CC BY-SA 3.0 IGO), NASA/JPL Viking, USGS, NASA Ames · Venus: NASA/JPL Magellan, USGS · Mercury: NASA/JHUAPL/Carnegie Institution of Washington MESSENGER, USGS · and the other sources in <a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md">DATA.md</a>.</p>
+<p>Data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL) · © <a href="https://mapterhorn.com/attribution">Mapterhorn</a>, incl. Copernicus GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA) · 出典：国土地理院 (Geospatial Information Authority of Japan)、測量法に基づく国土地理院長承認(使用)R 8JHs 701 · GEBCO 2026 Grid · ESA WorldCover project 2021 / contains modified Copernicus Sentinel data (2021) · Moon: NASA LRO LOLA Team, NASA / JAXA SELENE/Kaguya Team (SLDEM2015), NASA SVS CGI Moon Kit, LROC (NASA/GSFC/ASU) · Mars: NASA/GSFC MOLA, ESA/DLR/FU Berlin HRSC (CC BY-SA 3.0 IGO), NASA/JPL Viking, USGS, NASA Ames · Venus: NASA/JPL Magellan, USGS · Mercury: NASA/JHUAPL/Carnegie Institution of Washington MESSENGER, USGS · and the other sources in <a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md">DATA.md</a>.</p>
 <p>Code: MIT. Specification: CC BY 4.0. Maintained by Kenji Yoshida. EqualTiles is an independent, unfunded open project.</p>
 </footer>
 </div>

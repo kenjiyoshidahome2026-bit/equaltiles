@@ -11,21 +11,11 @@ All Earth bundles use the authalic latitude on WGS84 (`"lat": "authalic"` in `in
 
 | Data set (Hugging Face) | Content | Levels | Tiles | Size |
 |---|---|---|---|---|
-| [`equaltiles-osm-mlt`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mlt) | OpenStreetMap base map: land, water, land use, roads (MLT) | 4, 6, 8, 10, 12 | 31.1 million | 20.0 GB |
+| [`equaltiles-osm-mlt`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mlt) | OpenStreetMap base map: land, water, land use, roads (MLT); levels 0 and 2 hold only land and water | 0, 2, 4, 6, 8, 10, 12 | 31.1 million | 20.0 GB |
 | `equaltiles-osm-mlt/places/` | Place names from OpenStreetMap (MLT) | 2, 6, 10 | 0.83 million | 0.21 GB |
 | [`equaltiles-osm`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm) | OpenStreetMap buildings, heights where known, ground height (MLT) | 12 | 5.38 million | 8.3 GB |
 | [`equaltiles-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-dem) | Land and sea-floor elevation, whole metres (`hpxd` v4) | 0, 1, 3, 5, 7, 9 | 0.72 million | 19.4 GB |
 | [`equaltiles-sentinel2`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-sentinel2) | Sentinel-2 true colour of all land, about 12 m per pixel (WebP) | 0–11 | | 99.2 GB |
-
-The reference viewer also reads, from Cloudflare R2:
-
-- a light copy of the imagery (levels 0–9, 9.4 GB);
-- a richer buildings bundle (about 39 GB): Overture Maps buildings everywhere, OpenStreetMap 3D buildings,
-  and national LoD2 buildings (roof shapes as triangle meshes, [`SPEC.md`](SPEC.md) §5) merged in where a
-  country has them: the Netherlands (3DBAG), Switzerland (swissBUILDINGS3D), Luxembourg (ACT), Estonia, and
-  Japan (GSI buildings with PLATEAU LoD2). Where a country has LoD2, its meshes replace the footprints of the
-  same buildings in that tile; buildings across the border or missing from the national source stay as
-  footprints. The buildings data set on Hugging Face is the OpenStreetMap one.
 
 ## The Moon and the planets
 
@@ -49,7 +39,7 @@ In the viewer: [Moon](https://equaltiles.org/viewer/?src=moon), [Mars](https://e
 ## Where
 
 - Hugging Face: <https://huggingface.co/KenjiYoshida> (data sets named `equaltiles-*`)
-- Live tiles used by the reference viewer are served from Cloudflare R2.
+- The reference viewer (<https://equaltiles.org/viewer/>) reads these Hugging Face copies directly.
 
 ## Sources and licenses
 
@@ -60,12 +50,6 @@ In the viewer: [Moon](https://equaltiles.org/viewer/?src=moon), [Mars](https://e
 - GHS-BUILT-H R2023A (European Commission, Joint Research Centre), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): used to estimate the ground in cities that only have GLO-30.
 - Smart Maps Global Elevation Tiles (GEL), CC0: water and coastline mask of the two coarsest elevation levels.
 - ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- Overture Maps Foundation: buildings theme, under the licenses stated by Overture for that theme.
-- 3DBAG: 3DBAG by tudelft3d and 3DGI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (<https://3dbag.nl>).
-- swissBUILDINGS3D: © swisstopo, under the [swisstopo terms for free geodata](https://www.swisstopo.admin.ch/en/terms-and-conditions) (source must be named).
-- Luxembourg 3D buildings: Administration du cadastre et de la topographie (ACT), Luxembourg, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (<https://data.public.lu>).
-- Estonia LOD2 buildings: Building 3D model data: Republic of Estonia Land and Spatial Development Board 2026, under the [Land and Spatial Development Board open data licence](https://geoportaal.maaruum.ee/opendata-licence) (source and licence link must be given).
-- Japan buildings: 出典：国土地理院 (GSI vector tiles) and PLATEAU (MLIT), CC BY 4.0.
 - Moon elevation: NASA LRO LOLA Team; SLDEM2015: NASA / JAXA SELENE/Kaguya Team (Barker, M. K. et al. 2016, Icarus 273, 346–355); south pole: Barker, M. K. et al. 2023, Planet. Sci. J. 4:183. Open, with attribution.
 - Moon colour: NASA's Scientific Visualization Studio, CGI Moon Kit; LROC: NASA/GSFC/Arizona State University. Open, with attribution.
 - Mars elevation: USGS Astrogeology, Mars MGS MOLA – MEX HRSC Blended DEM Global 200m v2 (Fergason, R. L., Hare, T. M. & Laura, J. 2018); MGS MOLA: NASA/GSFC MGS MOLA Science Team (CC0); Mars Express HRSC: ESA/DLR/FU Berlin ([CC BY-SA 3.0 IGO](https://creativecommons.org/licenses/by-sa/3.0/igo/)). The bundle is CC BY-SA 3.0.

@@ -121,7 +121,7 @@ Trees ride in the buildings bundle as a further layer `trees` (extent 4096), at 
 - `h`: tree height in metres, in 0.25 m steps; 0 = unknown (the viewer picks a typical height).
 - `d`: crown diameter in metres, in 0.5 m steps; absent or 0 = unknown (the crown follows from `h`).
 - `ground`: the height of the ground at each trunk, in metres (0.5 m steps), taken at bake time from the finest level of the elevation bundle, as for buildings. It is a string with one value per point, in the order of the feature's points, separated by commas (an empty value = unknown for that tree). It is not part of the grouping key, so trees on different ground still share a feature. A viewer that uses it stands each tree there whether or not it reads the elevation bundle.
-- A viewer may hide the layer (an option) and need not draw it from far away. The reference viewer draws it from zoom 18 and only when the view is tilted.
+- A viewer may hide the layer (an option) and need not draw it from far away (for example only when close and tilted).
 
 ## 6. Archives
 
@@ -172,6 +172,9 @@ Next to the archives sits `index.json`:
 | `"raster"` | images | `format`, `width` |
 | `"surfels"` | point-cloud splats (oriented discs) | `format`: `"mlt"`; `encoding`: the payload and its version, such as `"surfel-block-v6"` |
 
+- `overview: { "orders": [0, 2], "from": 4 }` (vector bundles): the listed coarse orders were made later from order `from`
+  and hold only land and water polygons. A reader that mixes them with full tiles in one view may draw only those
+  layers until it reaches order `from + 1`.
 - A reader must skip a bundle whose `kind` it does not know. It must not guess from `format`: a surfel bundle is
   `"mlt"` too, and a vector reader would open it and show nothing.
 - `extent` is only for MVT and MLT geometry. Where another payload has its own integer grid, `encoding` implies it.
