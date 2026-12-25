@@ -76,7 +76,7 @@ async function load() {
 		info.innerHTML = "";
 		const line = (t) => { const d = document.createElement("div"); d.textContent = t; info.append(d); };
 		line(`${b.kind === "vector" ? "Vector (MLT): " + (c.layers ?? []).join(", ") : b.kind === "raster" ? "Images (" + (c.format ?? "") + ")" : "Elevation (" + (c.format ?? "") + ")"}`);
-		line(`Norder ${b.orders.join(", ")} · ${c.tiles ? (c.tiles / 1e6).toFixed(2) + " M tiles · " : ""}${c.bytes ? (c.bytes / 1e9).toFixed(1) + " GB" : ""}`);
+		line(`Norder ${b.orders.join(", ")} · ${c.tiles ? fmtCount(c.tiles) + " tiles · " : ""}${c.bytes ? fmtBytes(c.bytes) : ""}`);
 		for (const o of b.overlays) line(`+ ${(o.cat.layers ?? []).join(", ")} from Norder ${o.minOrder}`);
 		if (b.attribution) { const a = document.createElement("div"); a.className = "attr"; a.textContent = b.attribution; info.append(a); }
 		// a bundle that starts below Norder 2 shows on the whole globe (the view always splits to Norder 2); one that starts finer is brought into view
@@ -100,6 +100,9 @@ function showStatus() {
 	if (cursor?.tile) parts.push(`under cursor: ${FACE_NAMES[cursor.face]} · Norder ${cursor.tile.order} · npix ${cursor.tile.npix} · ${fmtM(tileSide(cursor.tile.order))} tile`);
 	status.textContent = parts.join("  |  ");
 }
+// 1,234 / 56.7 K / 1.23 M tiles; 850 KB / 12.3 MB / 4.5 GB, so a small bundle never reads as 0
+const fmtCount = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + " M" : n >= 1e5 ? (n / 1e3).toFixed(0) + " K" : n.toLocaleString("en-US"));
+const fmtBytes = (b) => (b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB");
 const fmtM = (m) => (m >= 10000 ? (m / 1000).toFixed(0) + " km" : m >= 1000 ? (m / 1000).toFixed(1) + " km" : m.toFixed(0) + " m");
 setInterval(showStatus, 500);
 
