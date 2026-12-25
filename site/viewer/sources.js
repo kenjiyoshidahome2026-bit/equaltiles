@@ -6,7 +6,7 @@
 // elevation is resampled and shaded at each level, images are cropped and enlarged.
 
 import { PMTiles } from "./pmtiles.js";
-import { cellOf, faceToLonLat, tileSide } from "./hpx.js";
+import { bodyKey, BODIES, cellOf, faceToLonLat, tileSide } from "./hpx.js";
 import { decodeHpxDemDiff, hpxDemDiffV3, hpxDemDiffDiv, hpxDemDiffWidth, hpxUpsampleQuadrant, hpxUpsampleSub } from "./hpxd.js";
 import { decodeTile as decodeMLT } from "./vendor/mlt.js";
 
@@ -16,11 +16,14 @@ export async function openBundle(base) {
 	if (!base.endsWith("/")) base += "/";
 	const cat = await readCatalog(base);
 	if (cat.lat !== "authalic") throw new Error(`this viewer reads bundles on the authalic latitude only (index.json lat: ${JSON.stringify(cat.lat ?? "geodetic")})`);
-	if (cat.ellipsoid && cat.ellipsoid !== "WGS84" && cat.ellipsoid !== "GRS80") throw new Error(`not an Earth bundle (ellipsoid ${cat.ellipsoid})`);
+	const body = bodyKey(cat.ellipsoid);
+	if (!body) throw new Error(`unknown ellipsoid ${JSON.stringify(cat.ellipsoid)} (this viewer knows ${Object.keys(BODIES).join(", ")})`);
+	cat.faces = (cat.faces ?? []).map((f) => (typeof f === "number" ? { face: f, file: `face${f}.pmtiles` } : f));   // some catalogs list the faces as numbers
 	const kind = cat.kind ?? "vector";
 	if (kind === "vector" && (cat.format ?? "mvt") !== "mlt") throw new Error(`vector format ${cat.format ?? "mvt"} is not supported (MLT only)`);
 	if (kind !== "vector" && kind !== "raster" && kind !== "raster-dem") throw new Error(`unknown kind ${kind}`);
-	return new Bundle(base, cat, kind);
+	const b = new Bundle(base, cat, kind); b.body = body;
+	return b;
 }
 
 /** index.json, or, for a bundle published as one catalog per face (index-face0.json … index-face11.json), those merged */
@@ -34,6 +37,16 @@ async function readCatalog(base) {
 	cat.tiles = cat.faces.reduce((a, f) => a + (f.tiles ?? 0), 0); cat.bytes = cat.faces.reduce((a, f) => a + (f.bytes ?? 0), 0);
 	cat.minOrder = Math.min(...parts.map((p) => p.minOrder)); cat.maxOrder = Math.max(...parts.map((p) => p.maxOrder));
 	return cat;
+}
+
+/** a lossless image whose colours are heights (Mapbox Terrain-RGB: −10000 + (R·65536 + G·256 + B)·0.1 m; Terrarium: R·256 + G + B/256 − 32768 m) */
+async function decodeRgbDem(bytes, enc) {
+	const img = await createImageBitmap(new Blob([bytes]), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+	const W = img.width, cv = new OffscreenCanvas(W, img.height), g = cv.getContext("2d", { willReadFrequently: true });
+	g.drawImage(img, 0, 0); img.close();
+	const px = g.getImageData(0, 0, W, img.height).data, h = new Float32Array(W * img.height);
+	for (let i = 0, j = 0; i < h.length; i++, j += 4) h[i] = enc === "mapbox" ? -10000 + (px[j] * 65536 + px[j + 1] * 256 + px[j + 2]) * 0.1 : px[j] * 256 + px[j + 1] + px[j + 2] / 256 - 32768;
+	return { W, h };
 }
 
 class Bundle {
@@ -127,6 +140,7 @@ class Bundle {
 			p = (async () => {
 				let b = await this.tileBytes(order, npix);
 				if (!b) return null;
+				if (this.cat.encoding === "mapbox" || this.cat.encoding === "terrarium") return decodeRgbDem(b, this.cat.encoding);   // heights as colours in a lossless image
 				if (b[0] !== 72 || b[1] !== 68) b = await inflateRaw(b);
 				const W = hpxDemDiffWidth(b);
 				if (order <= this.root) return { W, h: decodeHpxDemDiff(b, null) };
@@ -144,7 +158,7 @@ class Bundle {
 	async paintDem(order, npix) {
 		for (const k of this.ordersAbove(order)) {
 			const t = await this.dem(k, Math.floor(npix / 4 ** (order - k)));
-			if (t) return shadeDem(t, order, npix, k);
+			if (t) return shadeDem(t, order, npix, k, this.body);
 		}
 		return null;
 	}
@@ -190,7 +204,7 @@ class Bundle {
 			}
 			await Promise.all(near);
 		}
-		return drawVector(order, npix, from, extra);
+		return drawVector(order, npix, from, extra, this.cat.overview ? this.cat.overview.from + 1 : 0);
 	}
 }
 
@@ -228,7 +242,7 @@ const ROAD = {   // [colour, width in px at the level where the road first appea
 };
 const BUILDING = (h) => (h >= 60 ? "#b49a86" : h >= 20 ? "#c9b4a2" : "#d9cbbd");
 
-function drawVector(order, npix, from, extra) {
+function drawVector(order, npix, from, extra, roadsFrom = 0) {
 	const cv = new OffscreenCanvas(TEX, TEX), g = cv.getContext("2d");
 	const c = cellOf(order, npix);
 	// map a held tile's coordinates (y up) to this canvas: canvas row 0 is the tile's south edge (y = 0)
@@ -253,14 +267,17 @@ function drawVector(order, npix, from, extra) {
 	const L = (name, fn) => { const l = layer(name); if (l) for (const f of l.feats) fn(f, l.m); };
 
 	L("earth", (f, m) => { if (f.type !== 2) return; path(f, m); g.fillStyle = LAND; g.fill("evenodd"); });
-	L("landuse", (f, m) => { if (f.type !== 2) return; path(f, m); g.fillStyle = GREEN[f.props.kind] ?? GREEN.grass; g.fill("evenodd"); });
+	// a bundle with an overview (land and water polygons only, below its full levels): until one level finer than its full levels,
+	// draw only what the overview holds, so a view mixing overview and full tiles does not show green, rivers or roads on some tiles only
+	const lite = order < roadsFrom;
+	if (!lite) L("landuse", (f, m) => { if (f.type !== 2) return; path(f, m); g.fillStyle = GREEN[f.props.kind] ?? GREEN.grass; g.fill("evenodd"); });
 	L("water", (f, m) => {
 		if (f.type === 2) { path(f, m); g.fillStyle = SEA; g.fill("evenodd"); return; }
-		if (f.type !== 1) return;
+		if (f.type !== 1 || lite) return;
 		path(f, m); g.strokeStyle = SEA; g.lineCap = "round"; g.lineJoin = "round";
 		g.lineWidth = f.props.kind === "river" ? 2.2 : f.props.kind === "canal" ? 1.6 : 1; g.stroke();
 	});
-	const roads = layer("roads");
+	const roads = lite ? null : layer("roads");
 	if (roads) {
 		const zoomUp = Math.max(0, order - 8) * 0.25;   // roads get a little wider as you zoom in
 		const ranked = roads.feats.filter((f) => f.type === 1 && !f.props.is_tunnel);
@@ -309,15 +326,21 @@ const HYPSO = [   // height (m), colour
 	[0, [100, 150, 95]], [200, [140, 175, 110]], [600, [205, 200, 140]], [1200, [195, 160, 110]], [2200, [160, 125, 100]],
 	[3500, [200, 190, 185]], [5000, [250, 250, 250]],
 ];
-function hypso(h, out) {
+// other bodies have no sea: one ramp from the lowest to the highest ground of the body (m above its reference surface)
+const RANGE = { MOON: [-9000, 10000], MARS: [-8000, 21000], MERCURY: [-6000, 5000], VENUS: [-2500, 11000] };
+const RAMP = [[0, [40, 48, 70]], [0.25, [95, 110, 130]], [0.45, [150, 140, 120]], [0.65, [190, 165, 125]], [0.85, [220, 205, 180]], [1, [250, 250, 245]]];
+const ramps = new Map();
+const rampOf = (body) => { let r = ramps.get(body); if (!r) { const [lo, hi] = RANGE[body]; ramps.set(body, (r = RAMP.map(([t, c]) => [lo + t * (hi - lo), c]))); } return r; };
+function hypso(h, out, ramp = HYPSO) {
 	let i = 1;
-	while (i < HYPSO.length - 1 && h > HYPSO[i][0]) i++;
-	const [h0, c0] = HYPSO[i - 1], [h1, c1] = HYPSO[i], t = Math.max(0, Math.min(1, (h - h0) / (h1 - h0)));
+	while (i < ramp.length - 1 && h > ramp[i][0]) i++;
+	const [h0, c0] = ramp[i - 1], [h1, c1] = ramp[i], t = Math.max(0, Math.min(1, (h - h0) / (h1 - h0)));
 	out[0] = c0[0] + (c1[0] - c0[0]) * t; out[1] = c0[1] + (c1[1] - c0[1]) * t; out[2] = c0[2] + (c1[2] - c0[2]) * t;
 }
 
 /** Resample a held tile (order k) to the view's tile (order, npix) and paint height colours with hill shading */
-export function shadeDem(t, order, npix, k) {
+export function shadeDem(t, order, npix, k, body = "WGS84") {
+	const ramp = RANGE[body] ? rampOf(body) : HYPSO, sea = !RANGE[body];
 	const { W, h } = t, O = Math.min(512, W), d = order - k, n = 2 ** d, c = cellOf(order, npix), ox = (c.ix % n) * W / n, oy = (c.iy % n) * W / n;
 	// heights on an (O+2)² grid, one ring outside the tile; past the held tile's edge the edge slope is extended (no flat seam in the shading)
 	const G = O + 2, H = new Float32Array(G * G), M = W - 1;
@@ -357,8 +380,8 @@ export function shadeDem(t, order, npix, k) {
 		// gradient along (x, y) -> gradient in (east, north): [gx gy] = J^T [gE gN], J = [[ex ey],[nx ny]]
 		const gE = (ny * gx - nx * gy) / det, gN = (-ey * gx + ex * gy) / det;
 		let shade = (-gE * sunE - gN * sunN + sunU) / Math.sqrt(gE * gE + gN * gN + 1);
-		hypso(v, col);
-		if (v < 0) shade = 0.85 + 0.15 * shade; else shade = 0.35 + 0.75 * shade;
+		hypso(v, col, ramp);
+		if (sea && v < 0) shade = 0.85 + 0.15 * shade; else shade = 0.35 + 0.75 * shade;
 		D[o] = Math.min(255, col[0] * shade); D[o + 1] = Math.min(255, col[1] * shade); D[o + 2] = Math.min(255, col[2] * shade); D[o + 3] = 255;
 	}
 	return img;

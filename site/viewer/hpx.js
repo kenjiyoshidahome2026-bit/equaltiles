@@ -1,25 +1,50 @@
-// HEALPix NESTED math for the viewer (SPEC.md sections 1-5), authalic latitude on WGS84.
+// HEALPix NESTED math for the viewer (SPEC.md sections 1-5), authalic latitude on the body's ellipsoid (WGS84 by default).
 // Plain JavaScript, no dependencies. The index math follows lib/healpix.ts.
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const JRLL = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4], JPLL = [1, 3, 5, 7, 0, 2, 4, 6, 1, 3, 5, 7];
 
-// WGS84
-export const A = 6378137, F = 1 / 298.257223563, E2 = F * (2 - F);
-/** Radius of the sphere with the ellipsoid's area (m) */
-export const R_AUTH = 6371007.181;
-
-// Authalic latitude as a sine series (coefficients of the definition, Snyder 1987 eq. 3-11, 3-12; error below 1 µm).
-const FWD = [-0.0022392098386785, 0.0000021308606512693746, -2.5592576170105476e-9, 3.3701305628530044e-12];
-const INV = [0.0022392089963541137, 0.000002883197804937909, 5.086220665351937e-9, 1.0201876552175052e-11];
-const ser = (c, a) => {
-	const s2 = Math.sin(2 * a), c2 = Math.cos(2 * a), s4 = 2 * s2 * c2, c4 = 1 - 2 * s2 * s2, s6 = s4 * c2 + c4 * s2, s8 = 2 * s4 * c4;
-	return a + c[0] * s2 + c[1] * s4 + c[2] * s6 + c[3] * s8;
+// The body: WGS84 (GRS80 is the same Earth to 0.1 mm), the Moon, Mars, Mercury and Venus (the names a bundle's index.json uses).
+// Spheres have authalic = geodetic latitude. Values as in ortho-earth's ellipsoid.ts (IAU 2015 for the other bodies).
+export const BODIES = {
+	WGS84: { a: 6378137, b: 6378137 * (1 - 1 / 298.257223563), name: "Earth" },
+	GRS80: { a: 6378137, b: 6378137 * (1 - 1 / 298.257222101), name: "Earth" },
+	MOON: { a: 1737400, b: 1737400, name: "Moon" },
+	MARS: { a: 3396190, b: 3376200, name: "Mars" },
+	MERCURY: { a: 2439400, b: 2439400, name: "Mercury" },
+	VENUS: { a: 6051800, b: 6051800, name: "Venus" },
 };
+/** The body key of an index.json ellipsoid name ("WGS84" when it has none), or null */
+export function bodyKey(name) {
+	if (name == null) return "WGS84";
+	const k = String(name).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^IAU/, "").replace(/2015$/, "");
+	return BODIES[k] ? k : null;
+}
+export let A = 0, F = 0, E2 = 0, R_AUTH = 0, BODY = "WGS84";
+let E = 0, QP = 2;
+const q = (s) => E === 0 ? 2 * s : (1 - E2) * (s / (1 - E2 * s * s) - Math.log((1 - E * s) / (1 + E * s)) / (2 * E));
+/** Switch every function here to another body (a bundle's index.json ellipsoid) */
+export function setBody(key) {
+	const b = BODIES[key]; if (!b) throw new Error(`unknown body ${key}`);
+	BODY = key; A = b.a; F = 1 - b.b / b.a; E2 = F * (2 - F); E = Math.sqrt(E2); QP = q(1);
+	R_AUTH = A * Math.sqrt(QP / 2);
+}
+setBody("WGS84");
+
+// Authalic latitude from its definition (Snyder 1987 eq. 3-11, 3-12); the inverse by Newton's method (converges to 1e-15 in 3-4 steps)
 /** geodetic latitude (rad) -> authalic latitude (rad) */
-export const authalic = (phi) => ser(FWD, phi);
+export const authalic = (phi) => E === 0 ? phi : Math.asin(Math.max(-1, Math.min(1, q(Math.sin(phi)) / QP)));
 /** authalic latitude (rad) -> geodetic latitude (rad) */
-export const geodetic = (xi) => ser(INV, xi);
+export function geodetic(xi) {
+	if (E === 0 || Math.abs(xi) >= Math.PI / 2) return xi;
+	const t = QP * Math.sin(xi); let phi = xi;
+	for (let i = 0; i < 8; i++) {
+		const s = Math.sin(phi), c = Math.cos(phi), w = 1 - E2 * s * s;
+		const d = (w * w / (2 * c)) * (t / (1 - E2) - s / w + Math.log((1 - E * s) / (1 + E * s)) / (2 * E));
+		phi += d; if (Math.abs(d) < 1e-15) break;
+	}
+	return phi;
+}
 
 // 13 bits spread to every other bit (numbers exceed 32 bits, so the high part is spread separately)
 const spread13 = (v) => { v = (v | (v << 8)) & 0x00ff00ff; v = (v | (v << 4)) & 0x0f0f0f0f; v = (v | (v << 2)) & 0x33333333; return (v | (v << 1)) & 0x55555555; };

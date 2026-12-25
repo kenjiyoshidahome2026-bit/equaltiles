@@ -2,7 +2,8 @@
 // Each tile is a 16×16 grid in face coordinates, lifted onto the WGS84 ellipsoid. Positions are
 // kept relative to the tile's centre and the camera (float64 on the CPU), so nothing shakes when close.
 
-import { A, cellOf, ecef, faceToLonLat, lonLatToFace, nestOf, tileSide, R_AUTH } from "./hpx.js";
+import { A, BODY, cellOf, ecef, faceToLonLat, lonLatToFace, nestOf, setBody, tileSide, R_AUTH } from "./hpx.js";
+const BODY_NOW = () => BODY;
 
 const SEG = 16, FOV = 40 * Math.PI / 180, TARGET = 420;   // tile size on screen (device px) above which we split
 const D2R = Math.PI / 180;
@@ -51,6 +52,11 @@ export class Globe {
 		new ResizeObserver(() => this.redraw()).observe(canvas);
 	}
 	setBundle(b) {
+		if (b.body !== BODY_NOW()) {   // another body: its ellipsoid changes every tile's shape
+			setBody(b.body);
+			for (const m of this.meshes.values()) { this.gl.deleteBuffer(m.buf); this.gl.deleteVertexArray(m.vao); }
+			this.meshes.clear();
+		}
 		this.bundle = b;
 		for (const t of this.texs.values()) if (t.tex) this.gl.deleteTexture(t.tex);
 		this.texs.clear(); this.jobs.clear(); this.redraw();
@@ -60,7 +66,7 @@ export class Globe {
 	maxViewOrder() { return this.bundle ? Math.min(20, this.bundle.maxOrder + (this.bundle.kind === "raster" ? 2 : 4)) : 8; }
 	minHeight() { return Math.max(30, tileSide(this.maxViewOrder()) * 0.6); }
 	/** camera height at which tiles of this order are about the size they are drawn at */
-	heightForOrder(order) { return tileSide(order) * (this.canvas.height || 900) / (TARGET * 2 * Math.tan(FOV / 2)) * 0.95; }
+	heightForOrder(order) { return tileSide(order) * (Math.round(this.canvas.clientHeight * devicePixelRatio) || this.canvas.height || 900) / (TARGET * 2 * Math.tan(FOV / 2)) * 0.95; }
 
 	// ---------- camera ----------
 	camera() {
