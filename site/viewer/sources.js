@@ -14,15 +14,26 @@ export const TEX = 512;   // size of the image painted per vector tile of the vi
 
 export async function openBundle(base) {
 	if (!base.endsWith("/")) base += "/";
-	const res = await fetch(base + "index.json");
-	if (!res.ok) throw new Error(`index.json: HTTP ${res.status}`);
-	const cat = await res.json();
+	const cat = await readCatalog(base);
 	if (cat.lat !== "authalic") throw new Error(`this viewer reads bundles on the authalic latitude only (index.json lat: ${JSON.stringify(cat.lat ?? "geodetic")})`);
 	if (cat.ellipsoid && cat.ellipsoid !== "WGS84" && cat.ellipsoid !== "GRS80") throw new Error(`not an Earth bundle (ellipsoid ${cat.ellipsoid})`);
 	const kind = cat.kind ?? "vector";
 	if (kind === "vector" && (cat.format ?? "mvt") !== "mlt") throw new Error(`vector format ${cat.format ?? "mvt"} is not supported (MLT only)`);
 	if (kind !== "vector" && kind !== "raster" && kind !== "raster-dem") throw new Error(`unknown kind ${kind}`);
 	return new Bundle(base, cat, kind);
+}
+
+/** index.json, or, for a bundle published as one catalog per face (index-face0.json … index-face11.json), those merged */
+async function readCatalog(base) {
+	const res = await fetch(base + "index.json");
+	if (res.ok) return res.json();
+	if (res.status !== 404) throw new Error(`index.json: HTTP ${res.status}`);
+	const parts = (await Promise.all(Array.from({ length: 12 }, (_, f) => fetch(`${base}index-face${f}.json`).then((r) => (r.ok ? r.json() : null), () => null)))).filter(Boolean);
+	if (!parts.length) throw new Error("no index.json in this folder");
+	const cat = { ...parts[0], faces: parts.flatMap((p) => p.faces ?? []) };
+	cat.tiles = cat.faces.reduce((a, f) => a + (f.tiles ?? 0), 0); cat.bytes = cat.faces.reduce((a, f) => a + (f.bytes ?? 0), 0);
+	cat.minOrder = Math.min(...parts.map((p) => p.minOrder)); cat.maxOrder = Math.max(...parts.map((p) => p.maxOrder));
+	return cat;
 }
 
 class Bundle {
@@ -297,7 +308,7 @@ function hypso(h, out) {
 
 /** Resample a held tile (order k) to the view's tile (order, npix) and paint height colours with hill shading */
 export function shadeDem(t, order, npix, k) {
-	const { W, h } = t, O = 256, d = order - k, n = 2 ** d, c = cellOf(order, npix), ox = (c.ix % n) * W / n, oy = (c.iy % n) * W / n;
+	const { W, h } = t, O = Math.min(512, W), d = order - k, n = 2 ** d, c = cellOf(order, npix), ox = (c.ix % n) * W / n, oy = (c.iy % n) * W / n;
 	// heights on an (O+2)² grid, one ring outside the tile; past the held tile's edge the edge slope is extended (no flat seam in the shading)
 	const G = O + 2, H = new Float32Array(G * G), M = W - 1;
 	for (let r = 0; r < G; r++) {

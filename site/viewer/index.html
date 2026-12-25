@@ -19,6 +19,7 @@
 	#status { position: fixed; left: 0; right: 0; bottom: 0; padding: 4px 10px; background: rgba(10, 13, 20, 0.75); color: #b9c2d2; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	#labels { position: fixed; inset: 0; pointer-events: none; }
 	#labels .face { position: absolute; transform: translate(-50%, -50%); font: 600 18px system-ui, sans-serif; color: #ff8a3d; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+	#hint { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(10, 13, 20, 0.85); padding: 6px 12px; border-radius: 6px; color: #ffd28a; }
 	.help { font-size: 11px; color: #8d97a9; margin-top: 6px; }
 </style>
 </head>
@@ -33,6 +34,7 @@
 	<div id="info"></div>
 	<div class="help">Drag to move · wheel or pinch to zoom · double-click to zoom in</div>
 </div>
+<div id="hint" hidden></div>
 <div id="status"></div>
 <script type="module" src="main.js"></script>
 </body>

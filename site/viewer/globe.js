@@ -59,6 +59,8 @@ export class Globe {
 	redraw() { this.dirty = true; }
 	maxViewOrder() { return this.bundle ? Math.min(20, this.bundle.maxOrder + (this.bundle.kind === "raster" ? 2 : 4)) : 8; }
 	minHeight() { return Math.max(30, tileSide(this.maxViewOrder()) * 0.6); }
+	/** camera height at which tiles of this order are about the size they are drawn at */
+	heightForOrder(order) { return tileSide(order) * (this.canvas.height || 900) / (TARGET * 2 * Math.tan(FOV / 2)) * 0.95; }
 
 	// ---------- camera ----------
 	camera() {

@@ -14,7 +14,12 @@ export const PRESETS = {
 const $ = (id) => document.getElementById(id);
 const canvas = $("map"), status = $("status"), info = $("info"), labels = $("labels"), sel = $("bundle"), custom = $("custom");
 let last = { tiles: 0, pending: 0, order: 0 };
-const globe = new Globe(canvas, (s) => { last = s; showStatus(); placeLabels(); });
+const globe = new Globe(canvas, (s) => { last = s; showStatus(); placeLabels(); showHint(); });
+function showHint() {
+	const b = globe.bundle, hint = $("hint");
+	hint.hidden = !b || last.order >= b.minOrder;
+	if (!hint.hidden) hint.textContent = `This bundle starts at Norder ${b.minOrder}: zoom in to see it.`;
+}
 
 for (const [id, p] of Object.entries(PRESETS)) sel.add(new Option(p.label, id));
 sel.add(new Option("Other bundle (URL)…", "custom"));
@@ -50,7 +55,7 @@ async function load() {
 		line(`${b.kind === "vector" ? "Vector (MLT): " + (c.layers ?? []).join(", ") : b.kind === "raster" ? "Images (" + (c.format ?? "") + ")" : "Elevation (" + (c.format ?? "") + ")"}`);
 		line(`Norder ${b.orders.join(", ")} · ${c.tiles ? (c.tiles / 1e6).toFixed(2) + " M tiles · " : ""}${c.bytes ? (c.bytes / 1e9).toFixed(1) + " GB" : ""}`);
 		if (b.attribution) { const a = document.createElement("div"); a.className = "attr"; a.textContent = b.attribution; info.append(a); }
-		globe.view.h = Math.max(globe.view.h, globe.minHeight());
+		globe.view.h = Math.max(Math.min(globe.view.h, globe.heightForOrder(b.minOrder)), globe.minHeight());   // the bundle's coarsest level must be in view
 		saveUrl();
 	} catch (e) {
 		info.textContent = "Could not open the bundle: " + e.message;
