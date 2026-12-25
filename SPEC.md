@@ -76,6 +76,8 @@ a reader that needs a border takes it from the neighbouring tile.
 
 Note: this pixel orientation is not the one used by HiPS tools.
 
+Elevation tiles with `format: "hpxd"` store heights as differences from a coarser tile; [HPXD.md](HPXD.md) defines them.
+
 ### Vector
 
 Vector tiles use the MVT or MLT container unchanged. Only the meaning of the coordinates differs:
@@ -162,7 +164,7 @@ Next to the archives sits `index.json`:
 | `kind` | Tiles | Other fields |
 |---|---|---|
 | (missing) | vector tiles (section 5) | `format`: `"mvt"` (default) or `"mlt"`; `layers`; `extent` |
-| `"raster-dem"` | elevation | `format`, `encoding`, `width` |
+| `"raster-dem"` | elevation | `format`, `encoding`, `width`; for `"hpxd"` also `rootOrder`, `orderStep` ([HPXD.md](HPXD.md)) |
 | `"raster"` | images | `format`, `width` |
 | `"surfels"` | point-cloud splats (oriented discs) | `format`: `"mlt"`; `encoding`: the payload and its version, such as `"surfel-block-v6"` |
 
