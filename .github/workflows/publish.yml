@@ -15,8 +15,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, registry-url: "https://registry.npmjs.org" }
       - run: npm install -g npm@latest
-      - run: npm ci
-      - run: npm publish --provenance --access public
+      - name: skip if this version is already on npm
+        id: check
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if npm view "equaltiles@$v" version >/dev/null 2>&1; then echo "equaltiles@$v is already published"; echo skip=1 >> "$GITHUB_OUTPUT"; fi
+      - if: steps.check.outputs.skip != '1'
+        run: npm ci
+      - if: steps.check.outputs.skip != '1'
+        run: npm publish --provenance --access public
   pypi:
     runs-on: ubuntu-latest
     environment: pypi
