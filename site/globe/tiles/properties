@@ -1,4 +1,4 @@
-creator_did = ivo://example/healpix-ortho-earth
+creator_did = ivo://example/equaltiles-blue-marble
 obs_title = Blue Marble (NASA) HEALPix tiles
 dataproduct_type = image
 hips_version = 1.4

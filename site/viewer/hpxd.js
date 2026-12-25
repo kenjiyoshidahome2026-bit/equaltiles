@@ -1,5 +1,5 @@
-// Decoder for EqualTiles elevation tiles ("hpxd", versions 1 to 4), ported from ortho-earth
-// (packages/ortho-core/src/elevation/healpixdemdiff.ts, same author) for this MIT-licensed viewer.
+// Decoder for EqualTiles elevation tiles ("hpxd", versions 1 to 4; format in HPXD.md): the viewer's copy of the decoder
+// in lib/hpxd.ts, as plain JavaScript. tests/hpxd.mjs checks that both read the same values.
 //
 // A tile stores heights as the difference from a prediction. The prediction is an ancestor tile
 // (1 level up for versions 1 and 2, `gap` levels up for versions 3 and 4) stretched bilinearly to

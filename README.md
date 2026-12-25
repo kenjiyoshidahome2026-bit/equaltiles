@@ -19,6 +19,7 @@ This repository holds the specification, the index math and its tests.
 | [`DATA.md`](DATA.md) | The public data sets, where they are, sources and licenses |
 | [`lib/healpix.ts`](lib/healpix.ts) | Index math: lon/lat ⇄ face (x, y) ⇄ NESTED number, parents, children, neighbours, with the authalic latitude on the ellipsoid (WGS84 by default). No dependencies |
 | [`lib/healpix-near.ts`](lib/healpix-near.ts) | Nearest-point search on the grid: 32-bit keys, disc cover, k nearest |
+| [`lib/hpxd.ts`](lib/hpxd.ts) | Encoder and decoder of the `hpxd` elevation tiles ([`HPXD.md`](HPXD.md)) |
 | [`tests/`](tests) | Checks against healpy 1.20 reference values, equal area on the ellipsoid, and the bakers' tile numbers |
 
 ## Quick look
@@ -58,12 +59,6 @@ Plain JavaScript with no build step: serve the `site/` folder and open `viewer/`
 `?src=sentinel2|osm|dem|moon|moon-dem|mars|mars-dem|mercury|mercury-dem|venus|venus-dem|<URL of a bundle folder>`,
 `&grid=1`, `#lon/lat/height_in_m`.
 Live: <https://equaltiles.org/viewer/>
-
-The full reference viewer is [Ortho Earth](https://github.com/kenjiyoshidahome2026-bit/ortho-earth),
-a WebGPU globe engine by the same author. It is a separate project with its own license (GPL-3.0).
-EqualTiles itself does not depend on it: any renderer can read the tiles.
-
-Live: <https://www.ortho-earth.com/unmap-equaltiles/>
 
 ## License
 

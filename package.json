@@ -7,6 +7,6 @@
 	"private": true,
 	"homepage": "https://equaltiles.org",
 	"engines": { "node": ">=22.6" },
-	"exports": { ".": "./lib/healpix.ts", "./near": "./lib/healpix-near.ts" },
-	"scripts": { "test": "node tests/healpix.mjs && node tests/healpix-near.mjs && node tests/viewer.mjs" }
+	"exports": { ".": "./lib/healpix.ts", "./near": "./lib/healpix-near.ts", "./hpxd": "./lib/hpxd.ts" },
+	"scripts": { "test": "node tests/healpix.mjs && node tests/healpix-near.mjs && node tests/hpxd.mjs && node tests/viewer.mjs" }
 }
