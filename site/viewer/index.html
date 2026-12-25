@@ -20,6 +20,12 @@
 	#labels { position: fixed; inset: 0; pointer-events: none; }
 	#labels .face { position: absolute; transform: translate(-50%, -50%); font: 600 18px system-ui, sans-serif; color: #ff8a3d; text-shadow: 0 0 4px #000, 0 0 2px #000; }
 	#hint { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(10, 13, 20, 0.85); padding: 6px 12px; border-radius: 6px; color: #ffd28a; }
+	#legend { position: fixed; right: 10px; bottom: 34px; width: min(300px, calc(100% - 20px)); box-sizing: border-box; background: rgba(10, 13, 20, 0.88); border-radius: 8px; padding: 8px 24px 20px; }
+	#legend .lt { font-size: 12px; color: #b9c2d2; margin-bottom: 5px; }
+	#legend .bar { height: 12px; border-radius: 3px; }
+	#legend .ticks { position: relative; height: 12px; }
+	#legend .ticks span { position: absolute; top: 3px; transform: translateX(-50%); font-size: 11px; color: #b9c2d2; white-space: nowrap; }
+	#legend .ticks span::before { content: ""; position: absolute; left: 50%; top: -4px; height: 4px; border-left: 1px solid #b9c2d2; }
 	.help { font-size: 11px; color: #8d97a9; margin-top: 6px; }
 </style>
 </head>
@@ -34,6 +40,7 @@
 	<div id="info"></div>
 	<div class="help">Drag to move · wheel or pinch to zoom · double-click to zoom in</div>
 </div>
+<div id="legend" hidden></div>
 <div id="hint" hidden></div>
 <div id="status"></div>
 <script type="module" src="main.js"></script>

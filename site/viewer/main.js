@@ -1,5 +1,5 @@
 import { Globe } from "./globe.js";
-import { openBundle } from "./sources.js";
+import { demLegend, openBundle } from "./sources.js";
 import { stats } from "./pmtiles.js";
 import { FACE_NAMES, R_AUTH, tileSide } from "./hpx.js";
 
@@ -63,6 +63,30 @@ function saveUrl() {
 	history.replaceState(null, "", u);
 }
 
+// ---------- height legend (elevation bundles only)
+// Earth: the stops are spaced evenly along the bar (the ramp is not linear); other bodies: one linear ramp
+function showLegend(b) {
+	const box = $("legend");
+	box.hidden = b.kind !== "raster-dem";
+	if (box.hidden) return;
+	const L = demLegend(b.body), lo = L.stops[0][0], hi = L.stops[L.stops.length - 1][0];
+	const at = (h) => {
+		if (!L.even) return (h - lo) / (hi - lo);
+		const s = L.stops, n = s.length - 1;
+		for (let i = 1; i <= n; i++) if (h <= s[i][0]) return (i - 1 + (h - s[i - 1][0]) / (s[i][0] - s[i - 1][0])) / n;
+		return 1;
+	};
+	box.innerHTML = "";
+	const title = document.createElement("div"); title.className = "lt"; title.textContent = `Elevation (m above ${L.ref})`;
+	const bar = document.createElement("div"); bar.className = "bar";
+	bar.style.background = `linear-gradient(to right, ${L.stops.map(([h, c]) => `${c} ${(at(h) * 100).toFixed(2)}%`).join(", ")})`;
+	const ticks = document.createElement("div"); ticks.className = "ticks";
+	for (const h of L.ticks) {
+		const t = document.createElement("span"); t.textContent = h.toLocaleString("en-US").replace("-", "\u2212"); t.style.left = (at(h) * 100).toFixed(2) + "%"; ticks.append(t);
+	}
+	box.append(title, bar, ticks);
+}
+
 async function load() {
 	const url = sel.value === "custom" ? custom.value.trim() : PRESETS[sel.value].url;
 	if (!url) return;
@@ -78,6 +102,7 @@ async function load() {
 		line(`${b.kind === "vector" ? "Vector (MLT): " + (c.layers ?? []).join(", ") : b.kind === "raster" ? "Images (" + (c.format ?? "") + ")" : "Elevation (" + (c.format ?? "") + ")"}`);
 		line(`Norder ${b.orders.join(", ")} · ${c.tiles ? fmtCount(c.tiles) + " tiles · " : ""}${c.bytes ? fmtBytes(c.bytes) : ""}`);
 		for (const o of b.overlays) line(`+ ${(o.cat.layers ?? []).join(", ")} from Norder ${o.minOrder}`);
+		showLegend(b);
 		if (b.attribution) { const a = document.createElement("div"); a.className = "attr"; a.textContent = b.attribution; info.append(a); }
 		// a bundle that starts below Norder 2 shows on the whole globe (the view always splits to Norder 2); one that starts finer is brought into view
 		globe.view.h = Math.max(b.minOrder > 2 ? Math.min(globe.view.h, globe.heightForOrder(b.minOrder)) : globe.view.h, globe.minHeight());
