@@ -2,7 +2,7 @@
 // Each tile is a 16×16 grid in face coordinates, lifted onto the WGS84 ellipsoid. Positions are
 // kept relative to the tile's centre and the camera (float64 on the CPU), so nothing shakes when close.
 
-import { A, BODY, cellOf, ecef, faceToLonLat, lonLatToFace, nestOf, setBody, tileSide, R_AUTH } from "./hpx.js";
+import { A, BODY, F, cellOf, ecef, faceToLonLat, lonLatToFace, nestOf, setBody, tileSide, R_AUTH } from "./hpx.js";
 const BODY_NOW = () => BODY;
 
 const SEG = 16, FOV = 40 * Math.PI / 180, TARGET = 420;   // tile size on screen (device px) above which we split
@@ -96,8 +96,8 @@ export class Globe {
 		const nx = ((cx * dpr) / cam.W - 0.5) * 2, ny = (0.5 - (cy * dpr) / cam.H) * 2;
 		const dv = [nx * cam.asp / cam.f, ny / cam.f, -1];
 		const d = [0, 1, 2].map((i) => dv[0] * cam.east[i] + dv[1] * cam.north[i] + dv[2] * cam.up[i]);
-		// ray against the ellipsoid (scale z by a/b)
-		const k = 1 / (1 - 1 / 298.257223563), o = [cam.C[0], cam.C[1], cam.C[2] * k], dd = [d[0], d[1], d[2] * k];
+		// ray against the current body's ellipsoid (scale z by a/b)
+		const k = 1 / (1 - F), o = [cam.C[0], cam.C[1], cam.C[2] * k], dd = [d[0], d[1], d[2] * k];
 		const a = dd[0] ** 2 + dd[1] ** 2 + dd[2] ** 2, b = 2 * (o[0] * dd[0] + o[1] * dd[1] + o[2] * dd[2]), c = o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - A * A;
 		const disc = b * b - 4 * a * c;
 		if (disc < 0) return null;
