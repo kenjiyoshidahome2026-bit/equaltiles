@@ -49,6 +49,11 @@ let src = q.get("src") || "osm";
 if (src === "buildings") src = "osm";   // the buildings-only choice was folded into the base map (2026-12-25)
 if (PRESETS[src]) sel.value = src; else { sel.value = "custom"; custom.value = src; custom.hidden = false; }
 
+window.addEventListener("hashchange", () => {   // #lon/lat/height typed into the address bar
+	const h = location.hash.slice(1).split("/").map(Number);
+	if (h.length === 3 && h.every(Number.isFinite)) { Object.assign(globe.view, { lon: h[0], lat: h[1], h: Math.max(globe.minHeight(), h[2]) }); globe.redraw(); }
+});
+
 function saveUrl() {
 	const u = new URL(location.href);
 	u.search = ""; u.searchParams.set("src", sel.value === "custom" ? custom.value : sel.value);
@@ -74,7 +79,8 @@ async function load() {
 		line(`Norder ${b.orders.join(", ")} · ${c.tiles ? (c.tiles / 1e6).toFixed(2) + " M tiles · " : ""}${c.bytes ? (c.bytes / 1e9).toFixed(1) + " GB" : ""}`);
 		for (const o of b.overlays) line(`+ ${(o.cat.layers ?? []).join(", ")} from Norder ${o.minOrder}`);
 		if (b.attribution) { const a = document.createElement("div"); a.className = "attr"; a.textContent = b.attribution; info.append(a); }
-		globe.view.h = Math.max(Math.min(globe.view.h, globe.heightForOrder(b.minOrder)), globe.minHeight());   // the bundle's coarsest level must be in view
+		// a bundle that starts below Norder 2 shows on the whole globe (the view always splits to Norder 2); one that starts finer is brought into view
+		globe.view.h = Math.max(b.minOrder > 2 ? Math.min(globe.view.h, globe.heightForOrder(b.minOrder)) : globe.view.h, globe.minHeight());
 		saveUrl();
 	} catch (e) {
 		info.textContent = "Could not open the bundle: " + e.message;

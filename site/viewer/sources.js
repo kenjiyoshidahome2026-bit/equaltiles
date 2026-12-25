@@ -204,7 +204,7 @@ class Bundle {
 			}
 			await Promise.all(near);
 		}
-		return drawVector(order, npix, from, extra);
+		return drawVector(order, npix, from, extra, this.cat.overview ? this.cat.overview.from + 1 : 0);
 	}
 }
 
@@ -242,7 +242,7 @@ const ROAD = {   // [colour, width in px at the level where the road first appea
 };
 const BUILDING = (h) => (h >= 60 ? "#b49a86" : h >= 20 ? "#c9b4a2" : "#d9cbbd");
 
-function drawVector(order, npix, from, extra) {
+function drawVector(order, npix, from, extra, roadsFrom = 0) {
 	const cv = new OffscreenCanvas(TEX, TEX), g = cv.getContext("2d");
 	const c = cellOf(order, npix);
 	// map a held tile's coordinates (y up) to this canvas: canvas row 0 is the tile's south edge (y = 0)
@@ -267,14 +267,17 @@ function drawVector(order, npix, from, extra) {
 	const L = (name, fn) => { const l = layer(name); if (l) for (const f of l.feats) fn(f, l.m); };
 
 	L("earth", (f, m) => { if (f.type !== 2) return; path(f, m); g.fillStyle = LAND; g.fill("evenodd"); });
-	L("landuse", (f, m) => { if (f.type !== 2) return; path(f, m); g.fillStyle = GREEN[f.props.kind] ?? GREEN.grass; g.fill("evenodd"); });
+	// a bundle with an overview (land and water polygons only, below its full levels): until one level finer than its full levels,
+	// draw only what the overview holds, so a view mixing overview and full tiles does not show green, rivers or roads on some tiles only
+	const lite = order < roadsFrom;
+	if (!lite) L("landuse", (f, m) => { if (f.type !== 2) return; path(f, m); g.fillStyle = GREEN[f.props.kind] ?? GREEN.grass; g.fill("evenodd"); });
 	L("water", (f, m) => {
 		if (f.type === 2) { path(f, m); g.fillStyle = SEA; g.fill("evenodd"); return; }
-		if (f.type !== 1) return;
+		if (f.type !== 1 || lite) return;
 		path(f, m); g.strokeStyle = SEA; g.lineCap = "round"; g.lineJoin = "round";
 		g.lineWidth = f.props.kind === "river" ? 2.2 : f.props.kind === "canal" ? 1.6 : 1; g.stroke();
 	});
-	const roads = layer("roads");
+	const roads = lite ? null : layer("roads");
 	if (roads) {
 		const zoomUp = Math.max(0, order - 8) * 0.25;   // roads get a little wider as you zoom in
 		const ranked = roads.feats.filter((f) => f.type === 1 && !f.props.is_tunnel);
