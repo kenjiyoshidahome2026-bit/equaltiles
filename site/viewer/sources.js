@@ -338,6 +338,19 @@ function hypso(h, out, ramp = HYPSO) {
 	out[0] = c0[0] + (c1[0] - c0[0]) * t; out[1] = c0[1] + (c1[1] - c0[1]) * t; out[2] = c0[2] + (c1[2] - c0[2]) * t;
 }
 
+/** Legend of the height colours of a body: colour stops [m, "rgb()"], heights to label, and what the heights are measured from.
+ *  The colours are shown as they look on level ground (the hill-shading factor of a flat surface). */
+const REF = { WGS84: "sea level", GRS80: "sea level", MOON: "the 1737.4 km sphere", MARS: "the areoid", MERCURY: "the 2439.4 km sphere", VENUS: "the 6051.8 km sphere" };
+export function demLegend(body = "WGS84") {
+	const sea = !RANGE[body], ramp = sea ? HYPSO : rampOf(body), flat = 0.35 + 0.75 * Math.SQRT1_2, wet = 0.85 + 0.15 * Math.SQRT1_2;
+	const rgb = (h, c) => `rgb(${c.map((x) => Math.round(Math.min(255, x * (sea && h < 0 ? wet : flat)))).join(",")})`;
+	const stops = ramp.filter(([h]) => h !== -0.01).map(([h, c]) => [h, rgb(h, c)]);
+	let ticks;
+	if (sea) ticks = [-8000, -1000, 0, 600, 2200, 5000];
+	else { const [lo, hi] = RANGE[body], st = hi - lo > 15000 ? 5000 : 2500; ticks = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) ticks.push(v); }
+	return { stops, ticks, even: sea, ref: REF[body] ?? "the reference surface" };
+}
+
 /** Resample a held tile (order k) to the view's tile (order, npix) and paint height colours with hill shading */
 export function shadeDem(t, order, npix, k, body = "WGS84") {
 	const ramp = RANGE[body] ? rampOf(body) : HYPSO, sea = !RANGE[body];
