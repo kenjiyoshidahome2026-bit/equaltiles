@@ -1,6 +1,6 @@
 // t-healpix-near: HEALPix で近くの点を探す部品（src/healpix-near.ts）とビット版の 8 近傍（src/healpix.ts）の検定。
-// 守るもの＝「面が違っても取りこぼさない」：極・3 面しか集まらない角（8 点）・4 面の角・面の辺に寄せた点で、総当たりと突き合わせる。緯度の版 2 つとも。
-import { hpxNeighbors, hpxNeighborsWrap, hpxCount, nestOf, lonLatToNest, xyfToLonLat, hpxZToLat } from "../lib/healpix.ts";
+// 守るもの＝「面が違っても取りこぼさない」：極・3 面しか集まらない角（8 点）・4 面の角・面の辺に寄せた点で、総当たりと突き合わせる。楕円体 WGS84 の等積緯度で。
+import { hpxNeighbors, hpxNeighborsWrap, hpxCount, nestOf, lonLatToNest, xyfToLonLat, hpxZToLat, setHpxEllipsoid } from "../lib/healpix.ts";
 import { HPX_KEY_ORDER, HPX_SCALE_MIN_M, HPX_SCALE_MAX_M, hpxEcef, hpxChordM, hpxKey, hpxKeySameCell, hpxKeyCommonOrder, hpxKeyRange, hpxCoverOrder, hpxWindowCells, hpxDiscCells, hpxDiscCover, createHpxPointIndex } from "../lib/healpix-near.ts";
 
 let fails = 0;
@@ -27,7 +27,8 @@ let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0)
 {
 	const P = (f, x, y) => { const ll = xyfToLonLat(f, x, y); return hpxEcef(ll[0], ll[1]); };
 	let smin = Infinity, smax = 0;
-	for (const mode of [false]) {
+	{
+		setHpxEllipsoid("WGS84");
 		const h = 1e-6, us = []; for (let i = 0; i < 80; i++) us.push((i + 0.5) / 80); us.push(1e-5, 1e-3, 1 - 1e-3, 1 - 1e-5 - 2 * h);
 		for (let f = 0; f < 12; f++) for (const x of us) for (const y of us) {
 			const p = P(f, x, y), px = P(f, x + h, y), py = P(f, x, y + h), a = [0, 1, 2].map(i => (px[i] - p[i]) / h), b = [0, 1, 2].map(i => (py[i] - p[i]) / h);
@@ -51,8 +52,9 @@ const near = (s, lo, hi) => {   // 特別な点の周り（度の対数で一様
 	return [((s[0] + off * Math.cos(a) / Math.max(0.02, Math.cos(Math.min(89.9, Math.abs(lat)) * Math.PI / 180)) + 540) % 360) - 180, lat];
 };
 
-for (const mode of [false]) {
-	const name = "geodetic", sp = specials(), lons = [], lats = [];
+{
+	setHpxEllipsoid("WGS84");
+	const name = "WGS84", sp = specials(), lons = [], lats = [];
 	for (let i = 0; i < 12000; i++) { lons.push(rnd() * 360 - 180); lats.push(Math.asin(rnd() * 2 - 1) * 180 / Math.PI); }
 	for (const s of sp) for (let i = 0; i < 900; i++) { const p = near(s, -3.5, 0.5); lons.push(p[0]); lats.push(p[1]); }
 	for (let i = 0; i < 40; i++) { lons.push(139.7671); lats.push(35.6812); }   // 同じ所に重なった点（最も細かい段でも 16 個を超える）
