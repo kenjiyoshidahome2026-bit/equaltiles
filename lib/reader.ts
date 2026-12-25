@@ -1,6 +1,6 @@
 // Read EqualTiles bundles over HTTP: the catalog (index.json), the PMTiles archives, elevation at a point,
-// vector tiles as GeoJSON. Works in Node 22+ and in browsers (fetch, DecompressionStream). No dependencies,
-// except @maplibre/mlt for vector tiles (loaded only when features() is called).
+// vector tiles as GeoJSON. Works in Node 22+ and in browsers (fetch, DecompressionStream). The only dependency is
+// @maplibre/mlt, loaded only when features() is called.
 //
 //   import { openBundle } from "equaltiles/reader";
 //   const dem = await openBundle("dem");                    // a name from DATASETS, or the URL of a folder with index.json
@@ -238,6 +238,7 @@ export class Bundle {
 	/** The tile of `order` that holds the point (longitude, geodetic latitude in degrees on the bundle's ellipsoid);
 	 *  x, y are the point's position inside the tile, 0..1 (x along ix, y along iy) */
 	tileAt(lon: number, lat: number, order: number): TileRef {
+		checkPoint(lon, lat); checkOrder(order);
 		let phi = (lon * D2R) % (2 * Math.PI); if (phi < 0) phi += 2 * Math.PI;
 		const f = locToXYF(Math.sin(authalicLat(Math.max(-90, Math.min(90, lat)), this.ellipsoid) * D2R), phi), n = 2 ** order;
 		const ix = Math.min(n - 1, Math.floor(f.x * n)), iy = Math.min(n - 1, Math.floor(f.y * n));
@@ -256,6 +257,8 @@ export class Bundle {
 	}
 	/** The stored bytes of a tile (MLT, WebP, hpxd …; the archive's compression undone), or null where the bundle has none */
 	async tile(order: number, npix: number): Promise<Uint8Array | null> {
+		checkOrder(order);
+		if (!Number.isSafeInteger(npix) || npix < 0 || npix >= 12 * 4 ** order) throw new RangeError(`npix ${npix} is not a tile of order ${order} (0 … ${12 * 4 ** order - 1})`);
 		const { face, ix, iy } = cellOf(order, npix);
 		let file = this.fileOf.get(face);
 		const parts = this.catalog.parts;
@@ -325,7 +328,7 @@ export class Bundle {
 	}
 
 	/** A vector tile as GeoJSON (longitude, latitude in degrees), layer by layer: { layer: FeatureCollection }.
-	 *  Needs the npm package @maplibre/mlt. With a point instead of npix, reads the finest held tile at or above `order` that has one. */
+	 *  Decoded with @maplibre/mlt (a dependency of this package). With a point instead of npix, reads the finest held tile at or above `order` that has one. */
 	async features(order: number, npix: number): Promise<Record<string, GeoJSONCollection> | null>;
 	async features(order: number, lon: number, lat: number): Promise<Record<string, GeoJSONCollection> | null>;
 	async features(order: number, a: number, lat?: number): Promise<Record<string, GeoJSONCollection> | null> {
@@ -338,7 +341,8 @@ export class Bundle {
 			k = hit.ref.order; npix = hit.ref.npix; bytes = hit.t;
 		}
 		if (!bytes) return null;
-		const { decodeTile } = await import("@maplibre/mlt" as string).catch(() => { throw new Error("features() needs the npm package @maplibre/mlt (npm install @maplibre/mlt)"); });
+		const { decodeTile } = await import("@maplibre/mlt" as string).catch((e) => { throw new Error(`features() needs the npm package @maplibre/mlt 1.6 or newer (npm install @maplibre/mlt@^1.6): ${e.message}`); });
+		if (typeof decodeTile !== "function") throw new Error("features() needs @maplibre/mlt 1.6 or newer (decodeTile not found): npm install @maplibre/mlt@^1.6");
 		const { face, ix, iy } = cellOf(k, npix), n = 2 ** k, out: Record<string, GeoJSONCollection> = {};
 		for (const table of decodeTile(bytes, undefined, true, true)) {
 			const ext = table.extent || this.catalog.extent || 4096;
@@ -349,6 +353,13 @@ export class Bundle {
 		}
 		return out;
 	}
+}
+
+function checkPoint(lon: number, lat: number): void {
+	if (!Number.isFinite(lon) || !Number.isFinite(lat) || lat < -90 || lat > 90) throw new RangeError(`not a point: lon ${lon}, lat ${lat} (degrees; latitude −90 … 90)`);
+}
+function checkOrder(order: number): void {
+	if (!Number.isInteger(order) || order < 0 || order > 24) throw new RangeError(`order must be an integer 0 … 24, got ${order}`);
 }
 
 export interface GeoJSONCollection { type: "FeatureCollection"; features: any[]; order: number; npix: number }

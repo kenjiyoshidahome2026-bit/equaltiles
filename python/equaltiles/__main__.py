@@ -20,6 +20,17 @@ from . import DATASETS, cell_of, lonlat_to_nest, nest_to_lonlat, open_bundle
 from .healpix import boundary
 
 
+def _ints(v):
+    """Whole-number floats as integers, so the JSON reads the same as the npm tool's."""
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    if isinstance(v, dict):
+        return {k: _ints(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_ints(x) for x in v]
+    return v
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m equaltiles", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["datasets", "info", "elevation", "cell", "tile"])
@@ -29,7 +40,15 @@ def main(argv=None) -> int:
     ap.add_argument("--ellipsoid", default="WGS84")
     ap.add_argument("-o", "--out")
     a = ap.parse_args(argv)
-    out = lambda v: print(json.dumps(v, indent=2, ensure_ascii=False))
+    try:
+        return _run(ap, a)
+    except (ValueError, FileNotFoundError) as e:
+        print(f"equaltiles: {e}", file=sys.stderr)
+        return 1
+
+
+def _run(ap, a) -> int:
+    out = lambda v: print(json.dumps(_ints(v), indent=2, ensure_ascii=False))
     if a.command == "datasets":
         out(DATASETS)
     elif a.command == "info":
@@ -60,6 +79,7 @@ def main(argv=None) -> int:
             with open(a.out, "wb") as fh:
                 fh.write(data)
         out({"order": order, "npix": npix, "found": data is not None, "bytes": len(data) if data else 0, "file": a.out})
+        return 0 if data is not None else 3
     return 0
 
 

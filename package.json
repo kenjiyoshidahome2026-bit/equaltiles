@@ -2,26 +2,65 @@
 	"name": "equaltiles",
 	"version": "0.1.0",
 	"description": "EqualTiles: equal-area map tiles for the whole globe (HEALPix × ellipsoid). Index math, elevation decoder, and a reader for the public data with a command-line tool",
-	"keywords": ["healpix", "equal-area", "tiles", "pmtiles", "elevation", "dem", "globe", "gis", "openstreetmap", "mlt"],
+	"keywords": [
+		"healpix",
+		"equal-area",
+		"tiles",
+		"pmtiles",
+		"elevation",
+		"dem",
+		"globe",
+		"gis",
+		"openstreetmap",
+		"mlt"
+	],
 	"license": "MIT",
 	"type": "module",
 	"homepage": "https://equaltiles.org",
-	"repository": { "type": "git", "url": "git+https://github.com/kenjiyoshidahome2026-bit/equaltiles.git" },
-	"engines": { "node": ">=22.6" },
-	"exports": {
-		".": { "types": "./dist/healpix.d.ts", "default": "./dist/healpix.js" },
-		"./near": { "types": "./dist/healpix-near.d.ts", "default": "./dist/healpix-near.js" },
-		"./hpxd": { "types": "./dist/hpxd.d.ts", "default": "./dist/hpxd.js" },
-		"./reader": { "types": "./dist/reader.d.ts", "default": "./dist/reader.js" }
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/kenjiyoshidahome2026-bit/equaltiles.git"
 	},
-	"bin": { "equaltiles": "dist/cli.js" },
-	"files": ["dist", "SPEC.md", "HPXD.md", "DATA.md"],
+	"engines": {
+		"node": ">=22.6"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/healpix.d.ts",
+			"default": "./dist/healpix.js"
+		},
+		"./near": {
+			"types": "./dist/healpix-near.d.ts",
+			"default": "./dist/healpix-near.js"
+		},
+		"./hpxd": {
+			"types": "./dist/hpxd.d.ts",
+			"default": "./dist/hpxd.js"
+		},
+		"./reader": {
+			"types": "./dist/reader.d.ts",
+			"default": "./dist/reader.js"
+		}
+	},
+	"bin": {
+		"equaltiles": "dist/cli.js"
+	},
+	"files": [
+		"dist",
+		"SPEC.md",
+		"HPXD.md",
+		"DATA.md"
+	],
 	"scripts": {
 		"build": "tsc -p .",
 		"prepublishOnly": "npm run build && npm test",
 		"test": "node tests/healpix.mjs && node tests/healpix-near.mjs && node tests/hpxd.mjs && node tests/viewer.mjs && node tests/reader.mjs"
 	},
-	"peerDependencies": { "@maplibre/mlt": ">=1.6" },
-	"peerDependenciesMeta": { "@maplibre/mlt": { "optional": true } },
-	"devDependencies": { "@types/node": "^22.20.8", "typescript": "^5.9.3" }
+	"devDependencies": {
+		"@types/node": "^22.20.8",
+		"typescript": "^5.9.3"
+	},
+	"dependencies": {
+		"@maplibre/mlt": "^1.6.1"
+	}
 }

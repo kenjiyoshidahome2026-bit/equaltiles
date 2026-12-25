@@ -125,6 +125,19 @@ class Reader(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_bad_input(self):
+        b = open_bundle(DEM)
+        with self.assertRaises(ValueError):
+            b.elevation(200, 95)
+        with self.assertRaises(ValueError):
+            b.tile(8, 12 * 4**8)
+        from equaltiles.__main__ import main
+        import contextlib, io
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(["elevation", "200", "95", "--src", DEM]), 1)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(["tile", DEM, "5", "0"]), 3)
+
     def test_refuses_geodetic(self):
         from equaltiles.reader import Bundle
         with self.assertRaises(ValueError):

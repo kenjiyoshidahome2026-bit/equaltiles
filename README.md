@@ -50,7 +50,7 @@ const dem = await openBundle("dem");                   // a data set name, a bun
 const e = await dem.elevation(138.7274, 35.3606);      // { height, pixel, order, npix, resolution }
 console.log(e.height, "m, from order", e.order, "pixels of", Math.round(e.resolution), "m");
 
-const osm = await openBundle("osm-buildings");         // vector tiles need: npm install @maplibre/mlt
+const osm = await openBundle("osm-buildings");         // vector tiles (MLT) are decoded with @maplibre/mlt, installed with the package
 const layers = await osm.features(12, 139.7671, 35.6812);   // { buildings: FeatureCollection, … } in lon/lat
 console.log(layers.buildings.features.length, "buildings");
 ```

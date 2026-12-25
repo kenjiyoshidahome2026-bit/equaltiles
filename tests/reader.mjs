@@ -64,6 +64,10 @@ for (const [lon, lat] of [[138.7274, 35.3606], [0, 0], [-73.98, 40.75], [12.5, 8
 	assert.ok(Math.abs(back[1] - lat) < 1e-9 && (Math.abs(back[0] - lon) < 1e-9 || Math.abs(lat) > 89.99), `round trip ${lon},${lat}`);
 	assert.ok(Math.abs(back[0] - ref[0]) < 1e-12 && Math.abs(back[1] - ref[1]) < 1e-12);
 }
+// bad input is refused, not answered
+await assert.rejects(b.elevation(200, 95), /not a point/);
+await assert.rejects(b.tile(8, 12 * 4 ** 8), /not a tile of order 8/);
+await assert.rejects(b.tile(25, 0), /order must be/);
 // a catalog that is not on the authalic latitude is refused
 assert.throws(() => new Bundle("x/", { lat: "geodetic", maxOrder: 1 }), /not an EqualTiles bundle/);
 // PMTiles tile ids (from the pmtiles npm package)

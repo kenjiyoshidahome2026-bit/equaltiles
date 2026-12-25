@@ -229,6 +229,16 @@ class Elevation:
     resolution: float        # pixel size there in metres (square root of its area)
 
 
+def _check_point(lon: float, lat: float) -> None:
+    if not (math.isfinite(lon) and math.isfinite(lat)) or not -90 <= lat <= 90:
+        raise ValueError(f"not a point: lon {lon}, lat {lat} (degrees; latitude -90 ... 90)")
+
+
+def _check_order(order: int) -> None:
+    if not isinstance(order, int) or not 0 <= order <= 24:
+        raise ValueError(f"order must be an integer 0 ... 24, got {order}")
+
+
 def open_bundle(src: str, headers: Optional[dict] = None) -> "Bundle":
     """A short name from DATASETS ('dem', 'osm', 'moon-dem' ...), the URL of a folder holding index.json, or such a folder on disk."""
     base = DATASETS.get(src, src)
@@ -277,6 +287,8 @@ class Bundle:
 
     def tile_at(self, lon: float, lat: float, order: int) -> TileRef:
         """The tile of `order` holding the point (longitude, geodetic latitude in degrees on the bundle's ellipsoid)."""
+        _check_point(lon, lat)
+        _check_order(order)
         phi = (lon * D2R) % (2 * math.pi)
         face, x, y = loc_to_xyf(math.sin(authalic_lat(max(-90.0, min(90.0, lat)), self.ellipsoid) * D2R), phi)
         n = 2**order
@@ -290,6 +302,9 @@ class Bundle:
 
     def tile(self, order: int, npix: int) -> Optional[bytes]:
         """The stored bytes of a tile (MLT, WebP, hpxd ...), or None where the bundle has none."""
+        _check_order(order)
+        if not isinstance(npix, int) or npix < 0 or npix >= 12 * 4**order:
+            raise ValueError(f"npix {npix} is not a tile of order {order} (0 ... {12 * 4**order - 1})")
         c = cell_of(order, npix)
         file = self._file_of.get(c.face)
         parts = self.catalog.get("parts")

@@ -39,12 +39,11 @@ async function main(argv: string[]) {
 		case "datasets": return print(DATASETS);
 		case "info": { const b = await openBundle(a[0]); return print({ url: b.base, orders: b.orders, ...b.catalog, faces: undefined, parts: undefined }); }
 		case "elevation": {
-			const b = await openBundle(opt.src ?? "dem"), out: object[] = [];
+			const b = await openBundle(opt.src ?? "dem"), pts: [number, number][] = [];
 			if (!a.length || a.length % 2) throw new Error("elevation: give <lon> <lat> pairs");
-			for (let i = 0; i < a.length; i += 2) {
-				const lon = num(a[i], "lon"), lat = num(a[i + 1], "lat");
-				out.push({ lon, lat, ...(await b.elevation(lon, lat, { order: opt.order ? num(opt.order, "--order") : undefined })) });
-			}
+			for (let i = 0; i < a.length; i += 2) pts.push([num(a[i], "lon"), num(a[i + 1], "lat")]);
+			const order = opt.order ? num(opt.order, "--order") : undefined;
+			const out = await Promise.all(pts.map(async ([lon, lat]) => ({ lon, lat, ...(await b.elevation(lon, lat, { order })) })));   // points in parallel
 			return print(out.length === 1 ? out[0] : out);
 		}
 		case "cell": {
@@ -55,13 +54,18 @@ async function main(argv: string[]) {
 		}
 		case "geojson": {
 			const b = await openBundle(a[0]), lon = num(a[1], "lon"), lat = num(a[2], "lat");
-			const fc = await b.features(opt.order ? num(opt.order, "--order") : b.maxOrder, lon, lat);
-			if (!fc) return print(null);
-			return print(opt.layer ? fc[opt.layer] ?? null : fc);
+			const want = opt.order ? num(opt.order, "--order") : b.maxOrder, fc = await b.features(want, lon, lat);
+			if (!fc) return print({ requested: want, order: null, layers: {} });
+			const first = Object.values(fc)[0], order = first?.order ?? null, npix = first?.npix ?? null;
+			if (opt.layer) {
+				if (!fc[opt.layer]) throw new Error(`no layer ${opt.layer} in that tile (it has: ${Object.keys(fc).join(", ") || "none"})`);
+				return print({ ...fc[opt.layer], requested: want });
+			}
+			return print({ requested: want, order, npix, layers: fc });
 		}
 		case "tile": {
 			const b = await openBundle(a[0]), order = num(a[1], "order"), npix = num(a[2], "npix"), bytes = await b.tile(order, npix);
-			if (!bytes) return print({ order, npix, found: false });
+			if (!bytes) { print({ order, npix, found: false }); process.exitCode = 3; return; }
 			if (opt.out) writeFileSync(opt.out, bytes);
 			return print({ order, npix, found: true, bytes: bytes.length, file: opt.out ?? null });
 		}
