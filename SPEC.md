@@ -106,6 +106,17 @@ height whether or not it reads the elevation bundle.
 A buildings tile may hold both layers, each with its own extent; a building is in only one of them.
 - A standard MLT decoder reads these tiles; one that ignores z sees the footprint of the triangles.
 
+### Trees
+
+Trees ride in the buildings bundle as a further layer `trees` (extent 4096), at the same order as the buildings:
+
+- Points (MultiPoint allowed). Trees with the same `kind`, `h` and `d` are grouped into one feature.
+- `kind`: 0 = conifer (drawn as a cone), 1 = broadleaf.
+- `h`: tree height in metres, in 0.25 m steps; 0 = unknown (the viewer picks a typical height).
+- `d`: crown diameter in metres, in 0.5 m steps; absent or 0 = unknown (the crown follows from `h`).
+- Trees carry no `ground`; a viewer stands them on its terrain.
+- A viewer may hide the layer (an option) and need not draw it from far away. The reference viewer draws it from zoom 18 and only when the view is tilted.
+
 ## 6. Archives
 
 Tiles are packed into PMTiles v3, one archive per base face, by reading a face's quadtree as z/x/y:
