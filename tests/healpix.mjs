@@ -87,13 +87,13 @@ const dLon = (a, b) => { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d
 	ok(hpxPath(5, 12287, "altpbf") === "Norder5/Dir10000/Npix12287.altpbf" && hpxPath(0, 3, "jpg") === "Norder0/Dir0/Npix3.jpg", "hpxPath：HiPS の置き場");
 }
 
-// 7. 等積緯度（SPEC 2 節）：定義・逆・等積・ortho-earth の焼き手と同じ番号
+// 7. 等積緯度（SPEC 2 節）：定義・逆・等積・公開中の束と同じ番号
 setHpxEllipsoid();
 {
-	// ortho-earth の authalicLat（sin の級数 4 項・定義との差 1 µm 未満）の値
+	// 等積緯度の別の実装（sin の級数 4 項・定義との差 1 µm 未満）の値
 	const ref = [[-89.9, -89.89955130506618], [-60, -59.88878556988494], [-35.68, -35.55850652846127], [-10, -9.956198098935998], [0, 0], [1, 0.9955309909569667], [20, 19.917652210017796], [35.681236, 35.55974075100124], [45, 44.87170287343421], [60, 59.88878556988494], [80, 79.95604114354869], [89.99, 89.98995513041588]];
 	let worst = 0; for (const [g, xi] of ref) worst = Math.max(worst, Math.abs(authalicLat(g) - xi));
-	ok(worst < 1e-10, `authalicLat：ortho-earth の級数の値 ${ref.length} 点と一致（最大差 ${worst.toExponential(1)}°）`);
+	ok(worst < 1e-10, `authalicLat：級数の値 ${ref.length} 点と一致（最大差 ${worst.toExponential(1)}°）`);
 	let back = 0; for (let g = -90; g <= 90; g += 0.37) back = Math.max(back, Math.abs(geodeticLat(authalicLat(g)) - g));
 	ok(back < 1e-12, `geodeticLat が authalicLat の逆（最大差 ${back.toExponential(1)}°）`);
 	ok(authalicLat(35, "MOON") === 35 && Math.abs(authalicLat(35, "GRS80") - authalicLat(35)) < 1e-9, "球では等積緯度＝測地緯度・GRS80 と WGS84 の差は 1e-9° 未満");
@@ -109,7 +109,7 @@ setHpxEllipsoid();
 		ok(w < 1e-12 && Math.abs(4 * Math.PI * R * R / area - 1) < 1e-12, `${name}：南極から緯度 φ までの面積の割合＝(1+z)/2（差 ${w.toExponential(1)}）・面積が同じ球の半径 ${(R / 1e3).toFixed(3)} km`);
 	}
 	setHpxEllipsoid();
-	ok(lonLatToNest(139.767125, 35.681236, 12) === 20797703 && lonLatToNest(-74.0445, 40.6892, 10) === 3821282 && lonLatToNest(10, -75, 8) === 532675, "lonLatToNest：ortho-earth の焼き手（等積緯度・WGS84）と同じ番号（東京駅 N12・自由の女神 N10・南極 N8）");
+	ok(lonLatToNest(139.767125, 35.681236, 12) === 20797703 && lonLatToNest(-74.0445, 40.6892, 10) === 3821282 && lonLatToNest(10, -75, 8) === 532675, "lonLatToNest：公開中の束を焼いた番号（等積緯度・WGS84）と同じ（東京駅 N12・自由の女神 N10・南極 N8）");
 	let rt = 0; for (let lat = -89.5; lat < 90; lat += 7.3) for (let lon = -179; lon < 180; lon += 23.7) { const f = lonLatToXYF(lon, lat), ll = xyfToLonLat(f.face, f.x, f.y); rt = Math.max(rt, Math.abs(ll[1] - lat), dLon(ll[0], lon)); }
 	ok(rt < 1e-10, `lonLatToXYF ⇄ xyfToLonLat が等積緯度でも往復する（最大差 ${rt.toExponential(1)}°）`);
 	const g = hpxZToLat(2 / 3);

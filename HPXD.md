@@ -215,5 +215,6 @@ bytes past the end read as 0
 
 ## 8. Reference implementation
 
-`site/viewer/hpxd.js` (MIT) decodes all four versions and builds the predictions; `site/viewer/sources.js`
-(`dem()`) walks the ancestors. The encoders are in ortho-earth (`packages/ortho-core/src/elevation/healpixdemdiff.ts`).
+`lib/hpxd.ts` (MIT) encodes and decodes all four versions and builds the predictions; `tests/hpxd.mjs` checks the round trip
+and the error bound. `site/viewer/hpxd.js` is the viewer's copy of the decoder, and `site/viewer/sources.js` (`dem()`)
+walks the ancestors.

@@ -5,7 +5,7 @@ const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const JRLL = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4], JPLL = [1, 3, 5, 7, 0, 2, 4, 6, 1, 3, 5, 7];
 
 // The body: WGS84 (GRS80 is the same Earth to 0.1 mm), the Moon, Mars, Mercury and Venus (the names a bundle's index.json uses).
-// Spheres have authalic = geodetic latitude. Values as in ortho-earth's ellipsoid.ts (IAU 2015 for the other bodies).
+// Spheres have authalic = geodetic latitude. Values as in SPEC.md section 2 (IAU 2015 for the other bodies).
 export const BODIES = {
 	WGS84: { a: 6378137, b: 6378137 * (1 - 1 / 298.257223563), name: "Earth" },
 	GRS80: { a: 6378137, b: 6378137 * (1 - 1 / 298.257222101), name: "Earth" },
