@@ -6,7 +6,7 @@ import { FACE_NAMES, tileSide } from "./hpx.js";
 const HF = "https://huggingface.co/datasets/KenjiYoshida/";
 export const PRESETS = {
 	sentinel2: { label: "Sentinel-2 imagery", url: HF + "equaltiles-sentinel2/resolve/main/" },
-	osm: { label: "OpenStreetMap base map", url: HF + "equaltiles-osm-mlt/resolve/main/" },
+	osm: { label: "OpenStreetMap base map (+ buildings from Norder 12)", url: HF + "equaltiles-osm-mlt/resolve/main/", overlays: [HF + "equaltiles-osm/resolve/main/"] },
 	dem: { label: "Elevation", url: HF + "equaltiles-dem/resolve/main/" },
 	buildings: { label: "Buildings (OpenStreetMap)", url: HF + "equaltiles-osm/resolve/main/" },
 };
@@ -48,12 +48,15 @@ async function load() {
 	info.textContent = "Loading index.json…";
 	try {
 		const b = await openBundle(url);
+		const ov = sel.value === "custom" ? [] : PRESETS[sel.value].overlays ?? [];
+		b.overlays = await Promise.all(ov.map((u) => openBundle(u)));
 		globe.setBundle(b);
 		const c = b.cat;
 		info.innerHTML = "";
 		const line = (t) => { const d = document.createElement("div"); d.textContent = t; info.append(d); };
 		line(`${b.kind === "vector" ? "Vector (MLT): " + (c.layers ?? []).join(", ") : b.kind === "raster" ? "Images (" + (c.format ?? "") + ")" : "Elevation (" + (c.format ?? "") + ")"}`);
 		line(`Norder ${b.orders.join(", ")} · ${c.tiles ? (c.tiles / 1e6).toFixed(2) + " M tiles · " : ""}${c.bytes ? (c.bytes / 1e9).toFixed(1) + " GB" : ""}`);
+		for (const o of b.overlays) line(`+ ${(o.cat.layers ?? []).join(", ")} from Norder ${o.minOrder}`);
 		if (b.attribution) { const a = document.createElement("div"); a.className = "attr"; a.textContent = b.attribution; info.append(a); }
 		globe.view.h = Math.max(Math.min(globe.view.h, globe.heightForOrder(b.minOrder)), globe.minHeight());   // the bundle's coarsest level must be in view
 		saveUrl();
