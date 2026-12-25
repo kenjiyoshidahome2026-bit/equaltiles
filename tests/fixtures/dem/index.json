@@ -1,0 +1,25 @@
+{
+ "made": "2026-12-25T00:00:00.000Z",
+ "lat": "authalic",
+ "ellipsoid": "WGS84",
+ "kind": "raster-dem",
+ "format": "hpxd",
+ "encoding": "hpxd-v4",
+ "width": 16,
+ "minOrder": 0,
+ "maxOrder": 5,
+ "rootOrder": 1,
+ "orderStep": 2,
+ "source": "test fixture (made-up heights)",
+ "attribution": "none",
+ "faces": [
+  {
+   "face": 1,
+   "file": "face1.pmtiles",
+   "tiles": 21,
+   "bytes": 4470
+  }
+ ],
+ "tiles": 21,
+ "bytes": 4470
+}

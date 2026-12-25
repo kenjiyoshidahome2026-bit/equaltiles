@@ -6,6 +6,7 @@
 <title>EqualTiles: equal-area map tiles for the whole Earth</title>
 <meta name="description" content="Why is this map fast and clean? Because it is drawn on EqualTiles: open, equal-area map tiles for the whole Earth, built on the HEALPix grid. Base map, buildings, elevation and Sentinel-2 imagery, free to read.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="EqualTiles for AI agents and scripts">
 <meta property="og:title" content="EqualTiles: an Earth map, not a world map">
 <meta property="og:description" content="Open, equal-area map tiles for the whole Earth, poles included. Base map, buildings, elevation and satellite imagery as plain PMTiles files.">
 <meta property="og:image" content="https://equaltiles.org/alps.webp">
@@ -203,6 +204,7 @@ base + face0.pmtiles    … face11.pmtiles, one archive per face
 
 a tile:  z = level (Norder),  x = ix,  y = iy  inside its face</pre>
 <p>The archives are ordinary PMTiles v3, but they are not Web Mercator: a Mercator viewer will open them and put everything in the wrong place. The index math (lon/lat to tile, parents, children, neighbours across faces) is in <a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/lib/healpix.ts"><code>lib/healpix.ts</code></a>, MIT licensed, with no dependencies and checked against healpy.</p>
+<p>From a script or an AI agent, one line gives the height at a point, or the buildings around it as GeoJSON: <code>npx equaltiles elevation 138.7274 35.3606</code>, <code>npx equaltiles geojson osm-buildings 139.7671 35.6812</code>. The same reader is on npm (<code>equaltiles</code>) and PyPI (<code>pip install equaltiles</code>); examples are in the <a href="https://github.com/kenjiyoshidahome2026-bit/equaltiles#use-it-from-code-or-from-an-ai-agent">README</a>, and a summary for agents is at <a href="/llms.txt"><code>/llms.txt</code></a>.</p>
 <pre>import { lonLatToNest, cellOf } from "./lib/healpix.ts";
 const npix = lonLatToNest(139.767, 35.681, 12);   // Tokyo Station
 const { face, ix, iy } = cellOf(12, npix);        // face{face}.pmtiles, z 12, x ix, y iy</pre>
