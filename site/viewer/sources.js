@@ -40,7 +40,7 @@ class Bundle {
 	constructor(base, cat, kind) {
 		this.base = base; this.cat = cat; this.kind = kind;
 		this.minOrder = cat.minOrder ?? 0; this.maxOrder = cat.maxOrder;
-		this.archives = new Map();
+		this.archives = new Map(); this.overlays = [];
 		this.raw = new Map();      // "order/npix" -> Promise<Uint8Array|null>
 		this.decoded = new Map();  // "order/npix" -> Promise<decoded|null>
 		this.faces = new Set(cat.faces.map((f) => f.face));
@@ -161,14 +161,24 @@ class Bundle {
 		}
 		return p;
 	}
-	async paintVector(order, npix) {
-		// each layer comes from the finest held tile that has it (coarse levels carry land and green areas for the fine ones)
+	/** layer name -> { k, t, src } from the finest held tile that has it, this bundle first, then the overlays */
+	async vectorLayers(order, npix) {
 		const chain = this.ordersAbove(Math.min(order, this.maxOrder));
-		const tiles = await Promise.all(chain.map((k) => this.mlt(k, Math.floor(npix / 4 ** (order - k))).then((t) => t && { k, t }, () => null)));
+		const tiles = await Promise.all(chain.map((k) => this.mlt(k, Math.floor(npix / 4 ** (order - k))).then((t) => t && { k, t, src: this }, () => null)));
 		const from = new Map();
 		for (const e of tiles) if (e) for (const name of Object.keys(e.t)) if (!from.has(name) && e.t[name].features.length) from.set(name, e);
+		return from;
+	}
+	async paintVector(order, npix) {
+		// each layer comes from the finest held tile that has it (coarse levels carry land and green areas for the fine ones)
+		const from = await this.vectorLayers(order, npix);
+		// overlay bundles (the buildings on the base map) from their first level on
+		for (const o of this.overlays) {
+			if (order < o.minOrder || !o.faces.has(Math.floor(npix / 4 ** order))) continue;
+			const more = await o.vectorLayers(order, npix).catch(() => new Map());
+			for (const [name, e] of more) if (!from.has(name)) from.set(name, e);
+		}
 		if (!from.size) return null;
-		// buildings are never cut and may reach into the neighbours: draw the same-face neighbours' ones too
 		const extra = [];
 		const bk = from.get("buildings");
 		if (bk) {
@@ -176,7 +186,7 @@ class Bundle {
 			const near = [];
 			for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
 				const x = c.ix + dx, y = c.iy + dy;
-				if ((dx || dy) && x >= 0 && y >= 0 && x < n && y < n) near.push(this.mlt(bk.k, face * n * n + interleave2(x, y)).then((t) => t?.buildings && extra.push({ dx, dy, layer: t.buildings }), () => null));
+				if ((dx || dy) && x >= 0 && y >= 0 && x < n && y < n) near.push(bk.src.mlt(bk.k, face * n * n + interleave2(x, y)).then((t) => t?.buildings && extra.push({ dx, dy, layer: t.buildings }), () => null));
 			}
 			await Promise.all(near);
 		}
