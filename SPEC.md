@@ -2,7 +2,10 @@
 
 Version 0.1 (draft). This text is licensed CC BY 4.0.
 
-EqualTiles is a tile matrix for the whole globe built on HEALPix in NESTED order.
+EqualTiles is a tile matrix for the whole globe built on HEALPix in NESTED order, laid on an ellipsoid:
+
+**EqualTiles = HEALPix × ellipsoid.** HEALPix is equal-area on the sphere; EqualTiles feeds it the authalic latitude
+of the ellipsoid (section 2), so every tile of a level has the same area on the ellipsoid itself.
 It keeps HEALPix's hierarchy and numbering unchanged and adds three things:
 an in-tile coordinate system, a way to pack tiles into PMTiles archives, and a catalog file.
 
@@ -27,15 +30,16 @@ HEALPix divides the sphere into 12 base faces of equal area. EqualTiles names th
   (0.07 mm on the ground), so a bundle reads the same under either. The catalog names the one it was made with (section 7).
 - Bundles of the **Moon** use `"ellipsoid": "MOON"`: a sphere of radius 1737.4 km (the IAU mean radius, also the
   reference sphere of LRO LOLA and SELENE/Kaguya elevation data). On a sphere e = 0, so ξ = φ_g and z = sin(φ_g);
-  such a catalog says `"lat": "authalic"`, and a reader may treat `"geodetic"` the same. Longitude is east-positive in
+  such a catalog says `"lat": "authalic"` like every other. Longitude is east-positive in
   the IAU Moon body-fixed frame (mean Earth / polar axis). Elevations are heights above that sphere.
 - Bundles of the **planets** work the same way. `"MERCURY"` is a sphere of radius 2439.4 km and `"VENUS"` a sphere of
   radius 6051.8 km; elevations are heights above that sphere. `"MARS"` is the IAU 2015 ellipsoid (a = 3396.19 km,
   b = 3376.20 km) with ξ computed from the geodetic latitude as on the Earth; its elevations are heights above the
   areoid, not above the ellipsoid. Longitude is east-positive in the IAU body-fixed frame.
 - A reader must not read a bundle of one body as that of another. WGS84 and GRS80 bundles may be mixed.
-- Bundles made before 2026-12-08 use z = sin(geodetic latitude) instead; their catalog has no `lat` or `"lat": "geodetic"`.
-  A reader must not mix the two: they differ by up to 0.128° (about 14 km).
+- The authalic latitude is part of EqualTiles, not an option. Tiles made before 2026-12-08 with z = sin(geodetic latitude)
+  (their catalog has no `lat`, or `"lat": "geodetic"`) are not EqualTiles; on the Earth they lie up to 0.128° (about 14 km)
+  away. A reader must not show them as EqualTiles.
 - The mapping between (z, φ) and a face is the HEALPix projection
   (Górski et al. 2005; Calabretta & Roukema 2007), as in `healpix_base` and healpy.
 
@@ -156,7 +160,7 @@ Next to the archives sits `index.json`:
 }
 ```
 
-`lat` is `"authalic"` or `"geodetic"` (section 2; missing means geodetic). `ellipsoid` is `"WGS84"`, `"GRS80"`, `"MOON"`, `"MERCURY"`, `"VENUS"` or `"MARS"`
+`lat` is always `"authalic"` (section 2); a catalog without it, or with another value, is not an EqualTiles bundle. `ellipsoid` is `"WGS84"`, `"GRS80"`, `"MOON"`, `"MERCURY"`, `"VENUS"` or `"MARS"`
 (missing means WGS84).
 
 `kind` says what the tiles hold. A catalog without `kind` describes vector tiles (MVT or MLT, 3D meshes included).
@@ -194,7 +198,8 @@ A reader starts from `index.json`, picks faces from the view, and reads tiles by
 
 ## 8. Reference implementation
 
-`lib/healpix.ts` implements sections 1–4 and the pixel rule of section 5.
-It still uses z = sin(geodetic latitude); the authalic latitude and the choice of ellipsoid (section 2) are implemented in
-ortho-earth (`packages/ortho-core/src/healpix.ts` and `ellipsoid.ts`) and will be brought here.
-`tests/healpix.mjs` checks it against healpy 1.20.
+`lib/healpix.ts` implements sections 1–4 and the pixel rule of section 5, with the authalic latitude on the ellipsoid
+of section 2 (exact formula and its inverse by Newton's method; `setHpxEllipsoid` chooses the ellipsoid, WGS84 by default).
+`tests/healpix.mjs` checks it against healpy 1.20 on a sphere (where the authalic latitude is the latitude itself),
+checks by numerical integration that the area south of a latitude is the share (1 + z) / 2 of the ellipsoid on WGS84 and Mars,
+and checks the tile numbers against the bakers of the published bundles.

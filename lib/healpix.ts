@@ -3,7 +3,7 @@
 // 検定（tests/healpix.mjs）が healpy 1.20 の値と突き合わせる。
 //
 // 規約：
-//   ・φ＝東経（ラジアン）・z＝sin(緯度)。緯度は測地緯度（WGS84）。
+//   ・EqualTiles = HEALPix × ellipsoid：φ＝東経（ラジアン）・z＝sin(ξ)。ξ は楕円体の上の等積緯度（SPEC 2 節・既定の楕円体＝WGS84）。
 //   ・面（face 0..11）は単位正方形。面内の座標 (x, y) ∈ [0,1)＝ x は HEALPix の ix の軸（北東へ増える）・y は iy の軸（北西へ増える）。
 //     セルの隅＝南 (0,0)・東 (1,0)・西 (0,1)・北 (1,1)。
 //   ・タイル（order k・番号 npix）＝ face·4^k ＋ interleave(ix, iy)（ix のビットが偶数位・iy が奇数位）。
@@ -13,10 +13,70 @@
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, TWO_PI = 2 * Math.PI;
 const JRLL = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4], JPLL = [1, 3, 5, 7, 0, 2, 4, 6, 1, 3, 5, 7];
 
-/** 測地緯度（度・±90 に切る）→ z（HEALPix の sin 緯度） */
-export const hpxLatToZ = (lat: number): number => Math.sin(Math.max(-90, Math.min(90, lat)) * D2R);
+// ── The ellipsoid (SPEC section 2): EqualTiles = HEALPix × ellipsoid ──
+// The latitudes a caller passes in and gets back are geodetic latitudes on the ellipsoid, in degrees.
+// HEALPix gets z = sin(ξ), ξ the authalic latitude, so every cell of a level has the same area on the ellipsoid.
+// On a sphere (MOON, MERCURY, VENUS) ξ is the latitude itself, and the numbers are those of plain HEALPix (healpy's lonlat).
+
+/** The ellipsoids of SPEC section 2: equatorial radius a and polar radius b in metres */
+export const HPX_ELLIPSOIDS = Object.freeze({
+	WGS84: Object.freeze({ a: 6378137, b: 6378137 * (1 - 1 / 298.257223563) }),
+	GRS80: Object.freeze({ a: 6378137, b: 6378137 * (1 - 1 / 298.257222101) }),
+	MOON: Object.freeze({ a: 1737400, b: 1737400 }),
+	MARS: Object.freeze({ a: 3396190, b: 3376200 }),
+	MERCURY: Object.freeze({ a: 2439400, b: 2439400 }),
+	VENUS: Object.freeze({ a: 6051800, b: 6051800 }),
+});
+export type HpxEllipsoidName = keyof typeof HPX_ELLIPSOIDS;
+/** Constants of one ellipsoid for the authalic latitude */
+interface Ell { name: HpxEllipsoidName; a: number; b: number; e2: number; e: number; qp: number }
+const qOf = (e2: number, e: number, s: number): number => e === 0 ? 2 * s : (1 - e2) * (s / (1 - e2 * s * s) + Math.atanh(e * s) / e);
+function ellOf(name: string): Ell {
+	const key = String(name).toUpperCase().replace(/[^A-Z0-9]/g, "") as HpxEllipsoidName, d = HPX_ELLIPSOIDS[key];
+	if (!d) throw new Error(`unknown ellipsoid ${name} (use ${Object.keys(HPX_ELLIPSOIDS).join(", ")})`);
+	const f = 1 - d.b / d.a, e2 = f * (2 - f), e = Math.sqrt(e2);
+	return { name: key, a: d.a, b: d.b, e2, e, qp: qOf(e2, e, 1) };
+}
+let ELL: Ell = ellOf("WGS84");
+
+/** Choose the ellipsoid for every function of this module (default WGS84): a bundle's index.json `ellipsoid` */
+export function setHpxEllipsoid(name: string = "WGS84"): void { ELL = ellOf(name); }
+/** The current ellipsoid (what a baker writes as `ellipsoid` in index.json) and its radii (m) */
+export const hpxEllipsoid = (): { name: HpxEllipsoidName; a: number; b: number } => ({ name: ELL.name, a: ELL.a, b: ELL.b });
+
+/** Geodetic latitude (degrees) → authalic latitude (degrees) on the ellipsoid, from its definition (Snyder 1987, eq. 3-11, 3-12) */
+export function authalicLat(lat: number, ellipsoid: string = ELL.name): number {
+	const E = ellipsoid === ELL.name ? ELL : ellOf(ellipsoid);
+	if (E.e === 0) return lat;
+	return Math.asin(Math.max(-1, Math.min(1, qOf(E.e2, E.e, Math.sin(lat * D2R)) / E.qp))) * R2D;
+}
+/** Authalic latitude (degrees) → geodetic latitude (degrees): the inverse of authalicLat by Newton's method (Snyder 1987, eq. 3-16; 3–4 steps to 1e-15 rad) */
+export function geodeticLat(xi: number, ellipsoid: string = ELL.name): number {
+	const E = ellipsoid === ELL.name ? ELL : ellOf(ellipsoid);
+	if (E.e === 0 || Math.abs(xi) >= 90) return xi;
+	const t = E.qp * Math.sin(xi * D2R);
+	let phi = xi * D2R;
+	for (let i = 0; i < 10; i++) {
+		const s = Math.sin(phi), c = Math.cos(phi), w = 1 - E.e2 * s * s;
+		const d = (w * w / (2 * c)) * (t / (1 - E.e2) - s / w - Math.atanh(E.e * s) / E.e);
+		phi += d;
+		if (Math.abs(d) < 1e-15) break;
+	}
+	return phi * R2D;
+}
+
+/** 測地緯度（度・±90 に切る）→ z＝sin(等積緯度)（HEALPix の z） */
+export const hpxLatToZ = (lat: number): number => Math.sin(authalicLat(Math.max(-90, Math.min(90, lat))) * D2R);
 /** z → 測地緯度（度） */
-export const hpxZToLat = (z: number): number => Math.asin(Math.max(-1, Math.min(1, z))) * R2D;
+export const hpxZToLat = (z: number): number => geodeticLat(Math.asin(Math.max(-1, Math.min(1, z))) * R2D);
+/** 経緯度（度・測地緯度）と楕円体からの高さ（m）→ いまの楕円体の ECEF（m） */
+export function lonLatToEcef(lon: number, lat: number, h = 0, out: { [i: number]: number } = [0, 0, 0]): { [i: number]: number } {
+	const s = Math.sin(lat * D2R), c = Math.cos(lat * D2R), N = ELL.a / Math.sqrt(1 - ELL.e2 * s * s);
+	out[0] = (N + h) * c * Math.cos(lon * D2R); out[1] = (N + h) * c * Math.sin(lon * D2R); out[2] = (N * (1 - ELL.e2) + h) * s;
+	return out;
+}
+/** 面積が同じ球の半径（m）＝a·√(q_p/2)。order k のセルの面積＝4π·これ²／(12·4^k) */
+export const hpxAuthalicRadius = (): number => ELL.a * Math.sqrt(ELL.qp / 2);
 
 /** 扱える最大の order（face·4^k が 2^53 未満＝番号が整数で持てる） */
 export const HPX_MAX_ORDER = 24;
@@ -79,7 +139,7 @@ export function xyfToLoc(face: number, x: number, y: number, out: { [i: number]:
 	return out;
 }
 
-/** 経緯度（度・測地緯度） → 面と面内の座標 */
+/** 経緯度（度・測地緯度） → 面と面内の座標（いまの楕円体の等積緯度で） */
 export function lonLatToXYF(lon: number, lat: number, out?: HpxXYF): HpxXYF {
 	let phi = (lon * D2R) % TWO_PI; if (phi < 0) phi += TWO_PI;
 	return locToXYF(hpxLatToZ(lat), phi, out);

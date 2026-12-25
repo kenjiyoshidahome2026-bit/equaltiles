@@ -1,11 +1,15 @@
 // t-healpix: HEALPix（NESTED）の純関数（src/healpix.ts）の検定。
 // 守るもの＝「番地が healpy と同じ」＝焼き手・選抜・シェーダが同じセルを指す。基準値は tests/fixtures/healpix-healpy.json（scripts/healpix-fixtures.py・healpy 1.20）。
 import { readFileSync } from "node:fs";
-import { interleave, deinterleave, lonLatToXYF, xyfToLonLat, lonLatToNest, nestToLonLat, nestOf, cellOf, hpxCount, hpxParent, hpxChildren, hpxCorners, hpxBoundary, hpxNeighbors, hpxWrap, hpxId, hpxOfId, hpxPath, hpxPixelLonLat, HPX_MAX_ORDER } from "../lib/healpix.ts";
+import { interleave, deinterleave, lonLatToXYF, xyfToLonLat, lonLatToNest, nestToLonLat, nestOf, cellOf, hpxCount, hpxParent, hpxChildren, hpxCorners, hpxBoundary, hpxNeighbors, hpxWrap, hpxId, hpxOfId, hpxPath, hpxPixelLonLat, HPX_MAX_ORDER, setHpxEllipsoid, hpxEllipsoid, authalicLat, geodeticLat, hpxLatToZ, hpxZToLat, lonLatToEcef, hpxAuthalicRadius } from "../lib/healpix.ts";
 
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { console.error("✗", msg); fails++; } else console.log("✓", msg); };
 const fx = JSON.parse(readFileSync(new URL("./fixtures/healpix-healpy.json", import.meta.url), "utf8"));
+// healpy's lonlat is z = sin(latitude) on the sphere. On a sphere the authalic latitude is the latitude itself,
+// so sections 2–6 compare on a spherical body (MOON); section 7 checks the ellipsoid (the default, WGS84).
+ok(hpxEllipsoid().name === "WGS84", "既定の楕円体は WGS84（SPEC 2 節）");
+setHpxEllipsoid("MOON");
 const dLon = (a, b) => { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 
 // 1. ビットの織り込み（32 bit を超える番号）
@@ -81,6 +85,39 @@ const dLon = (a, b) => { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d
 	const t = hpxOfId(hpxId(11, 1234567));
 	ok(ids.size === 12 + 48 + 192 + 768 && t.order === 11 && t.npix === 1234567 && hpxId(0, 0) === 4, "hpxId：order を跨いで一意（UNIQ）・hpxOfId で戻る");
 	ok(hpxPath(5, 12287, "altpbf") === "Norder5/Dir10000/Npix12287.altpbf" && hpxPath(0, 3, "jpg") === "Norder0/Dir0/Npix3.jpg", "hpxPath：HiPS の置き場");
+}
+
+// 7. 等積緯度（SPEC 2 節）：定義・逆・等積・ortho-earth の焼き手と同じ番号
+setHpxEllipsoid();
+{
+	// ortho-earth の authalicLat（sin の級数 4 項・定義との差 1 µm 未満）の値
+	const ref = [[-89.9, -89.89955130506618], [-60, -59.88878556988494], [-35.68, -35.55850652846127], [-10, -9.956198098935998], [0, 0], [1, 0.9955309909569667], [20, 19.917652210017796], [35.681236, 35.55974075100124], [45, 44.87170287343421], [60, 59.88878556988494], [80, 79.95604114354869], [89.99, 89.98995513041588]];
+	let worst = 0; for (const [g, xi] of ref) worst = Math.max(worst, Math.abs(authalicLat(g) - xi));
+	ok(worst < 1e-10, `authalicLat：ortho-earth の級数の値 ${ref.length} 点と一致（最大差 ${worst.toExponential(1)}°）`);
+	let back = 0; for (let g = -90; g <= 90; g += 0.37) back = Math.max(back, Math.abs(geodeticLat(authalicLat(g)) - g));
+	ok(back < 1e-12, `geodeticLat が authalicLat の逆（最大差 ${back.toExponential(1)}°）`);
+	ok(authalicLat(35, "MOON") === 35 && Math.abs(authalicLat(35, "GRS80") - authalicLat(35)) < 1e-9, "球では等積緯度＝測地緯度・GRS80 と WGS84 の差は 1e-9° 未満");
+	// 等積：楕円体の帯の面積を数値積分（dA = 2π a² (1−e²) cos φ / (1 − e² sin² φ)² dφ）して、南極からの割合が (1 + z) / 2 と同じ
+	for (const name of ["WGS84", "MARS"]) {
+		setHpxEllipsoid(name);
+		const { a, b } = hpxEllipsoid(), e2 = 1 - (b / a) ** 2, N = 200000, h = Math.PI / N, dA = (p) => Math.cos(p) / (1 - e2 * Math.sin(p) ** 2) ** 2;
+		let acc = 0, total = 0; const cum = [0];
+		for (let i = 0; i < N; i++) { const p0 = -Math.PI / 2 + i * h; acc += (dA(p0) + 4 * dA(p0 + h / 2) + dA(p0 + h)) * h / 6; cum.push(acc); }
+		total = acc; let w = 0;
+		for (let i = 1; i < N; i += 997) w = Math.max(w, Math.abs(cum[i] / total - (1 + hpxLatToZ((-Math.PI / 2 + i * h) * 180 / Math.PI)) / 2));
+		const R = hpxAuthalicRadius(), area = 2 * Math.PI * a * a * (1 - e2) * total;
+		ok(w < 1e-12 && Math.abs(4 * Math.PI * R * R / area - 1) < 1e-12, `${name}：南極から緯度 φ までの面積の割合＝(1+z)/2（差 ${w.toExponential(1)}）・面積が同じ球の半径 ${(R / 1e3).toFixed(3)} km`);
+	}
+	setHpxEllipsoid();
+	ok(lonLatToNest(139.767125, 35.681236, 12) === 20797703 && lonLatToNest(-74.0445, 40.6892, 10) === 3821282 && lonLatToNest(10, -75, 8) === 532675, "lonLatToNest：ortho-earth の焼き手（等積緯度・WGS84）と同じ番号（東京駅 N12・自由の女神 N10・南極 N8）");
+	let rt = 0; for (let lat = -89.5; lat < 90; lat += 7.3) for (let lon = -179; lon < 180; lon += 23.7) { const f = lonLatToXYF(lon, lat), ll = xyfToLonLat(f.face, f.x, f.y); rt = Math.max(rt, Math.abs(ll[1] - lat), dLon(ll[0], lon)); }
+	ok(rt < 1e-10, `lonLatToXYF ⇄ xyfToLonLat が等積緯度でも往復する（最大差 ${rt.toExponential(1)}°）`);
+	const g = hpxZToLat(2 / 3);
+	ok(Math.abs(g - 41.9378) < 1e-3 && Math.abs(hpxLatToZ(g) - 2 / 3) < 1e-14, `赤道帯と冠の境 z = 2/3 は測地緯度 ${g.toFixed(4)}°（球なら 41.8103°）`);
+	const P = lonLatToEcef(0, 90, 0);
+	ok(Math.abs(P[2] - hpxEllipsoid().b) < 1e-6 && Math.abs(lonLatToEcef(0, 0, 100)[0] - 6378237) < 1e-6, "lonLatToEcef：極は b・赤道の高さ 100 m は a+100");
+	let threw = false; try { setHpxEllipsoid("PLUTO"); } catch { threw = true; }
+	ok(threw && hpxEllipsoid().name === "WGS84", "知らない楕円体は投げて、前の設定のまま");
 }
 
 if (fails) { console.error(`\n${fails} failed`); process.exit(1); }
