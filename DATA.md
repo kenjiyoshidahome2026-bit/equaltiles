@@ -39,7 +39,7 @@ Do not mix these bundles with those of the Earth or of another body. Sizes are a
 | [`equaltiles-mars-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-mars-dem) | Mars elevation, about 212 m, whole metres above the areoid (`hpxd` v3) | 1, 3, 5 | 13,104 | 1.62 GB |
 | [`equaltiles-mars-color`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-mars-color) | Mars colour, Viking, about 212 m per pixel, shadows included (WebP) | 0–6 | 65,532 | 534 MB |
 | [`equaltiles-venus-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-venus-dem) | Venus elevation, about 3 km, whole metres above the 6051.8 km sphere; gaps near the poles interpolated (`hpxd` v3) | 0, 2 | 204 | 47.8 MB |
-| [`equaltiles-venus-color`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-venus-color) | Venus radar image (Magellan SAR, greyscale), about 190 m per pixel (WebP) | 0–7 | 262,140 | 2.02 GB |
+| [`equaltiles-venus-color`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-venus-color) | Venus radar image (Magellan SAR, speckle-reduced and coloured by height), about 380 m per pixel (WebP) | 0–6 | 65,532 | 0.26 GB |
 | [`equaltiles-mercury-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-mercury-dem) | Mercury elevation, about 610 m, whole metres above the 2439.4 km sphere (`hpxd` v3) | 1, 3 | 816 | 137 MB |
 | [`equaltiles-mercury-color`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-mercury-color) | Mercury enhanced colour, about 610 m per pixel (WebP) | 0–4 | 4,092 | 66.2 MB |
 
