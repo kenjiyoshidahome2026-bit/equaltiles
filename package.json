@@ -49,6 +49,7 @@
 		"dist",
 		"SPEC.md",
 		"HPXD.md",
+		"EQUALPARQUET.md",
 		"DATA.md"
 	],
 	"scripts": {
