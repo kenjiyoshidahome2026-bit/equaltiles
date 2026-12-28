@@ -15,9 +15,9 @@ const HELP = `equaltiles: read EqualTiles bundles (equal-area HEALPix map tiles,
   equaltiles elevation <lon> <lat> [<lon> <lat> …]  height in metres  [--src dem|moon-dem|mars-dem|… ] [--order N]
   equaltiles cell <lon> <lat> --order N             the tile holding a point: npix, face, ix, iy, centre, corners  [--ellipsoid WGS84|MOON|…]
   equaltiles geojson <src> <lon> <lat> [--order N]  the vector tile holding a point, as GeoJSON  [--layer name]
-  equaltiles tile <src> <order> <npix> -o <file>    save one tile's bytes (WebP, MLT, hpxd …)
+  equaltiles tile <src> <order> <npix> -o <file>    save one tile's bytes (WebP, MLT, MVT, hpxd …)
 
-<src> is a name from "equaltiles datasets" (dem, osm, osm-buildings, sentinel2, moon-dem …) or the URL of a folder with index.json.
+<src> is a name from "equaltiles datasets" (dem, osm, osm-buildings, osm-mvt, sentinel2, moon-dem …) or the URL of a folder with index.json.
 Longitude and latitude are in degrees (geodetic latitude, east longitude).`;
 
 function parse(argv: string[]) {

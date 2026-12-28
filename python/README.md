@@ -29,8 +29,16 @@ n = lonlat_to_nest(139.767, 35.681, 12)     # the tile of order 12 holding Tokyo
 c = cell_of(12, n)                          # face, ix, iy: archive face{face}.pmtiles, z = 12, x = ix, y = iy
 ```
 
-Any tile's raw bytes (WebP images, MLT vector tiles, hpxd elevation): `open_bundle("sentinel2").tile(order, npix)`.
-Python has no MLT decoder yet; for vector tiles as GeoJSON use the npm tool: `npx equaltiles geojson osm-buildings 139.767 35.681`.
+Any tile's raw bytes (WebP images, MLT or MVT vector tiles, hpxd elevation): `open_bundle("sentinel2").tile(order, npix)`.
+
+Vector tiles as GeoJSON from the MVT bundle (the OpenStreetMap base map and buildings in one, the same content as the MLT bundles):
+
+```python
+osm = open_bundle("osm-mvt")
+layers = osm.features(12, 139.767, 35.681)     # {"buildings": {...FeatureCollection}, "roads": ..., "earth": ..., ...}
+```
+
+Python has no MLT decoder yet; for the MLT bundles use the npm tool: `npx equaltiles geojson osm-buildings 139.767 35.681`.
 
 Command line: `python -m equaltiles elevation 138.7274 35.3606`, `python -m equaltiles datasets`, `python -m equaltiles cell 139.767 35.681 --order 12`.
 

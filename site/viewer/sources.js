@@ -9,6 +9,7 @@ import { PMTiles } from "./pmtiles.js";
 import { bodyKey, BODIES, cellOf, faceToLonLat, tileSide } from "./hpx.js";
 import { decodeHpxDemDiff, hpxDemDiffV3, hpxDemDiffDiv, hpxDemDiffWidth, hpxUpsampleQuadrant, hpxUpsampleSub } from "./hpxd.js";
 import { decodeTile as decodeMLT } from "./vendor/mlt.js";
+import { decodeMVT } from "./mvt.js";
 
 export const TEX = 512;   // size of the image painted per vector tile of the view
 
@@ -20,7 +21,7 @@ export async function openBundle(base) {
 	if (!body) throw new Error(`unknown ellipsoid ${JSON.stringify(cat.ellipsoid)} (this viewer knows ${Object.keys(BODIES).join(", ")})`);
 	cat.faces = (cat.faces ?? []).map((f) => (typeof f === "number" ? { face: f, file: `face${f}.pmtiles` } : f));   // some catalogs list the faces as numbers
 	const kind = cat.kind ?? "vector";
-	if (kind === "vector" && (cat.format ?? "mvt") !== "mlt") throw new Error(`vector format ${cat.format ?? "mvt"} is not supported (MLT only)`);
+	if (kind === "vector" && !["mlt", "mvt"].includes(cat.format ?? "mvt")) throw new Error(`vector format ${cat.format} is not supported (MLT or MVT)`);
 	if (kind !== "vector" && kind !== "raster" && kind !== "raster-dem") throw new Error(`unknown kind ${kind}`);
 	const b = new Bundle(base, cat, kind); b.body = body;
 	return b;
@@ -168,7 +169,7 @@ class Bundle {
 		const key = order + "/" + npix;
 		let p = this.decoded.get(key);
 		if (!p) {
-			p = this.tileBytes(order, npix).then((b) => b && readMLT(b));
+			p = this.tileBytes(order, npix).then((b) => b && ((this.cat.format ?? "mvt") === "mvt" ? readMVT(b) : readMLT(b)));
 			p.catch(() => this.decoded.delete(key));
 			this.decoded.set(key, p);
 			trim(this.decoded, 400);
@@ -215,6 +216,13 @@ const interleave2 = (x, y) => { let r = 0; for (let b = 0; b < 26; b++) r += (((
 
 async function inflateRaw(b) {
 	return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+}
+
+// ---------- MVT -> the same shape as readMLT
+function readMVT(bytes) {
+	const out = {};
+	for (const l of decodeMVT(bytes)) out[l.name] = { extent: l.extent || 4096, features: l.features.map((f) => ({ type: f.geometry.type % 3, props: f.properties, parts: f.geometry.coordinates })) };
+	return out;
 }
 
 // ---------- MLT -> { layer: { extent, features: [{ type, props, rings }] } }

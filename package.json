@@ -1,6 +1,6 @@
 {
 	"name": "equaltiles",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "EqualTiles: equal-area map tiles for the whole globe (HEALPix × ellipsoid). Index math, elevation decoder, and a reader for the public data with a command-line tool",
 	"keywords": [
 		"healpix",
@@ -12,7 +12,8 @@
 		"globe",
 		"gis",
 		"openstreetmap",
-		"mlt"
+		"mlt",
+		"mvt"
 	],
 	"license": "MIT",
 	"type": "module",
@@ -55,7 +56,7 @@
 	"scripts": {
 		"build": "tsc -p .",
 		"prepublishOnly": "npm run build && npm test",
-		"test": "node tests/healpix.mjs && node tests/healpix-near.mjs && node tests/hpxd.mjs && node tests/viewer.mjs && node tests/reader.mjs"
+		"test": "node tests/healpix.mjs && node tests/healpix-near.mjs && node tests/hpxd.mjs && node tests/mvt.mjs && node tests/viewer.mjs && node tests/reader.mjs"
 	},
 	"devDependencies": {
 		"@types/node": "^22.20.8",

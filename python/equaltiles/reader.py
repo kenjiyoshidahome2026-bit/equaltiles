@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from . import hpxd
+from .mvt import decode_mvt, ring_area
 from .healpix import D2R, ELLIPSOIDS, cell_of, geodetic_lat, authalic_lat, loc_to_xyf, nest_of, xyf_to_loc, R2D
 
 _HF = "https://huggingface.co/datasets/KenjiYoshida/equaltiles-{}/resolve/main/"
@@ -25,13 +26,14 @@ DATASETS = {
     "osm": _HF.format("osm-mlt"),            # OpenStreetMap base map (MLT vector), orders 0, 2, 4 ... 12
     "osm-buildings": _HF.format("osm"),      # OpenStreetMap buildings with heights and ground (MLT vector), order 12
     "osm-places": _HF.format("osm-mlt") + "places/",  # OpenStreetMap place names (MLT vector), orders 2, 6, 10
+    "osm-mvt": _HF.format("osm-mvt"),        # the base map and the buildings in one MVT bundle (buildings at order 12), orders 0, 2, 4 ... 12
     "dem": _HF.format("dem"),                # Earth elevation (hpxd v4), orders 0, 1, 3, 5, 7, 9
     "sentinel2": _HF.format("sentinel2"),    # Sentinel-2 true colour (WebP), orders 0-11
     **{f"{b}-{k}": _HF.format(f"{b}-{k}") for b in ("moon", "mars", "mercury", "venus") for k in ("dem", "color")},
 }
 """The public bundles (DATA.md), by short name -> folder URL on Hugging Face."""
 
-USER_AGENT = "equaltiles-python/0.1"
+USER_AGENT = "equaltiles-python/0.2"
 
 
 def _is_local(u: str) -> bool:
@@ -377,8 +379,61 @@ class Bundle:
         area = 4 * math.pi * a * a if e == 0 else 2 * math.pi * a * a * (1 + ((1 - e * e) / e) * math.atanh(e))
         return math.sqrt(area / (12 * 4**order * W * W))
 
-    def features(self, *args, **kw):
-        raise NotImplementedError(
-            "Python has no MLT decoder yet. Use the command-line tool of the npm package: "
-            "npx equaltiles geojson <src> <lon> <lat> [--order N] [--layer name]  (prints GeoJSON), "
-            "or read the raw MLT bytes with Bundle.tile(order, npix).")
+    def features(self, order: int, a, lat: Optional[float] = None) -> Optional[dict]:
+        """A vector tile as GeoJSON (longitude, latitude in degrees), layer by layer: {layer: FeatureCollection}.
+        features(order, npix) reads that tile; features(order, lon, lat) the finest held tile at or above `order` there.
+        MVT bundles only (such as "osm-mvt"): Python has no MLT decoder yet; for MLT use
+        npx equaltiles geojson <src> <lon> <lat>, or the raw bytes from Bundle.tile(order, npix)."""
+        fmt = self.catalog.get("format", "mvt")
+        if self.kind != "vector":
+            raise ValueError(f"{self.base}: not a vector bundle")
+        if fmt != "mvt":
+            raise NotImplementedError(
+                "Python has no MLT decoder yet. Use the MVT bundle \"osm-mvt\" (the same base map and buildings), "
+                "or the command-line tool of the npm package: npx equaltiles geojson <src> <lon> <lat> [--order N] [--layer name], "
+                "or read the raw MLT bytes with Bundle.tile(order, npix).")
+        k, npix = order, a
+        if lat is None:
+            b = self.tile(order, npix)
+        else:
+            hit = self._finest(a, lat, min(order, self.max_order), self.tile)
+            if hit is None:
+                return None
+            ref, b = hit
+            k, npix = ref.order, ref.npix
+        if b is None:
+            return None
+        c = cell_of(k, npix)
+        face, ix, iy = c.face, c.ix, c.iy
+        n, out = 2**k, {}
+        for layer in decode_mvt(b):
+            ext = layer["extent"] or self.catalog.get("extent", 4096)
+            ll = lambda p: [round(v, 7) for v in self.face_to_lonlat(face, (ix + p[0] / ext) / n, (iy + p[1] / ext) / n)]
+            feats = []
+            for f in layer["features"]:
+                feats.append({"type": "Feature", "id": f["id"], "properties": f["properties"], "geometry": _to_geojson(f["geometry"], ll)})
+            out[layer["name"]] = {"type": "FeatureCollection", "features": feats, "order": k, "npix": npix}
+        return out
+
+
+def _to_geojson(g: dict, ll):
+    c, t = g["coordinates"], g["type"]
+    if t == 0:
+        return {"type": "Point", "coordinates": ll(c[0][0])}
+    if t == 3:
+        return {"type": "MultiPoint", "coordinates": [ll(r[0]) for r in c]}
+    if t == 1:
+        return {"type": "LineString", "coordinates": [ll(p) for p in c[0]]}
+    if t == 4:
+        return {"type": "MultiLineString", "coordinates": [[ll(p) for p in r] for r in c]}
+    if t in (2, 5):
+        # outer rings counter-clockwise (y up, SPEC 5), holes clockwise; a new counter-clockwise ring starts a new polygon
+        polys = []
+        for r in c:
+            ring = [ll(p) for p in r]
+            if not polys or ring_area(r) > 0:
+                polys.append([ring])
+            else:
+                polys[-1].append(ring)
+        return {"type": "Polygon", "coordinates": polys[0]} if len(polys) == 1 else {"type": "MultiPolygon", "coordinates": polys}
+    return None

@@ -8,6 +8,7 @@ const body = (name, label) => ({ label, url: HF + `equaltiles-${name}/resolve/ma
 export const PRESETS = {
 	sentinel2: { label: "Sentinel-2 imagery", url: HF + "equaltiles-sentinel2/resolve/main/", group: "Earth" },
 	osm: { label: "OpenStreetMap base map (+ buildings from Norder 12)", url: HF + "equaltiles-osm-mlt/resolve/main/", overlays: [HF + "equaltiles-osm/resolve/main/"], group: "Earth" },
+	"osm-mvt": { label: "OpenStreetMap base map and buildings (MVT)", url: HF + "equaltiles-osm-mvt/resolve/main/", group: "Earth" },
 	dem: { label: "Elevation", url: HF + "equaltiles-dem/resolve/main/", group: "Earth" },
 	moon: body("moon-color", "Moon"),
 	"moon-dem": body("moon-dem", "Moon elevation"),
@@ -99,7 +100,7 @@ async function load() {
 		const c = b.cat;
 		info.innerHTML = "";
 		const line = (t) => { const d = document.createElement("div"); d.textContent = t; info.append(d); };
-		line(`${b.kind === "vector" ? "Vector (MLT): " + (c.layers ?? []).join(", ") : b.kind === "raster" ? "Images (" + (c.format ?? "") + ")" : "Elevation (" + (c.format ?? "") + ")"}`);
+		line(`${b.kind === "vector" ? "Vector (" + (c.format ?? "mvt").toUpperCase() + "): " + (c.layers ?? []).join(", ") : b.kind === "raster" ? "Images (" + (c.format ?? "") + ")" : "Elevation (" + (c.format ?? "") + ")"}`);
 		line(`Norder ${b.orders.join(", ")} · ${c.tiles ? fmtCount(c.tiles) + " tiles · " : ""}${c.bytes ? fmtBytes(c.bytes) : ""}`);
 		for (const o of b.overlays) line(`+ ${(o.cat.layers ?? []).join(", ")} from Norder ${o.minOrder}`);
 		showLegend(b);
