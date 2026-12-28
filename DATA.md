@@ -7,14 +7,14 @@ All bundles follow [`SPEC.md`](SPEC.md): one PMTiles archive per base face plus 
 ## The Earth
 
 All Earth bundles use the authalic latitude on WGS84 (`"lat": "authalic"` in `index.json`); bundles made before
-2026-12-20 on the geodetic latitude are withdrawn and must not be mixed with these. Sizes are as of 20 December 2026.
+2026-12-20 on the geodetic latitude are withdrawn and must not be mixed with these. Sizes are as of 20 December 2026 (equaltiles-osm-mvt: 29 December 2026).
 
 | Data set (Hugging Face) | Content | Levels | Tiles | Size |
 |---|---|---|---|---|
 | [`equaltiles-osm-mlt`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mlt) | OpenStreetMap base map: land, water, land use, roads (MLT); levels 0 and 2 hold only land and water | 0, 2, 4, 6, 8, 10, 12 | 31.1 million | 20.0 GB |
 | `equaltiles-osm-mlt/places/` | Place names from OpenStreetMap (MLT) | 2, 6, 10 | 0.83 million | 0.21 GB |
 | [`equaltiles-osm`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm) | OpenStreetMap buildings, heights where known, ground height (MLT) | 12 | 5.38 million | 8.3 GB |
-| [`equaltiles-osm-mvt`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mvt) | The same base map and buildings in one bundle, as MVT (Mapbox Vector Tiles) for tools that do not read MLT yet; buildings are in the level-12 tiles | 0, 2, 4, 6, 8, 10, 12 | @@TILES@@ | @@SIZE@@ |
+| [`equaltiles-osm-mvt`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mvt) | The same base map and buildings in one bundle, as MVT (Mapbox Vector Tiles) for tools that do not read MLT yet; buildings are in the level-12 tiles | 0, 2, 4, 6, 8, 10, 12 | 31.3 million | 31.9 GB |
 | [`equaltiles-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-dem) | Land and sea-floor elevation, whole metres (`hpxd` v4) | 0, 1, 3, 5, 7, 9 | 0.72 million | 19.4 GB |
 | [`equaltiles-sentinel2`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-sentinel2) | Sentinel-2 true colour of all land, about 12 m per pixel (WebP) | 0–11 | | 99.2 GB |
 
