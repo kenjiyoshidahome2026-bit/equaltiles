@@ -38,7 +38,7 @@ Coordinates follow SPEC section 5 (extent 4096 for every layer). `npx equaltiles
   with the same features, ids, properties and coordinates (checked tile by tile against the MLT bundles). The tiles are standard
   MVT 2.1 (gzip), so any MVT decoder reads them, but y points up (SPEC section 5): flip it (y → extent − y) only if your tool
   needs the MVT convention, and remember these are HEALPix tiles, not Web Mercator.
-- `equaltiles-osm`: layer `buildings` with `ground` on every building (metres, 0.5 m steps: the ground at its foot, from `equaltiles-dem`),
+- `equaltiles-osm`: layer `buildings` with `ground` on every building (whole metres: the ground at its foot, from `equaltiles-dem`),
   and `height` and `min_height` (metres) where OpenStreetMap has them. A building is whole in the one tile that holds its centre (SPEC section 5).
 
 Elevation follows its sources, and the finest level (9) has pixels of about 25 m. Sharp summits come out lower than their surveyed height:
