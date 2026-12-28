@@ -17,6 +17,7 @@ This repository holds the specification, the index math, readers for JavaScript 
 |---|---|
 | [`SPEC.md`](SPEC.md) | The tiling rules: faces, numbering, in-tile coordinates, archives, catalog |
 | [`DATA.md`](DATA.md) | The public data sets, where they are, sources and licenses |
+| [`EQUALPARQUET.md`](EQUALPARQUET.md) | EqualParquet: GeoParquet with a cell number per row, sorted by it (draft) |
 | [`lib/healpix.ts`](lib/healpix.ts) | Index math: lon/lat ⇄ face (x, y) ⇄ NESTED number, parents, children, neighbours, with the authalic latitude on the ellipsoid (WGS84 by default). No dependencies |
 | [`lib/healpix-near.ts`](lib/healpix-near.ts) | Nearest-point search on the grid: 32-bit keys, disc cover, k nearest |
 | [`lib/hpxd.ts`](lib/hpxd.ts) | Encoder and decoder of the `hpxd` elevation tiles ([`HPXD.md`](HPXD.md)) |

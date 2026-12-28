@@ -40,6 +40,7 @@
 
 - [Specification](https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/SPEC.md): faces, numbering, in-tile coordinates, archives, catalog
 - [hpxd elevation format](https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/HPXD.md)
+- [EqualParquet](https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/EQUALPARQUET.md): GeoParquet with an EqualTiles cell number per row, sorted by it (draft)
 - [Data sets](https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/DATA.md)
 - [README with code examples](https://github.com/kenjiyoshidahome2026-bit/equaltiles/blob/main/README.md)
 - [Reference code](https://github.com/kenjiyoshidahome2026-bit/equaltiles/tree/main/lib) (TypeScript, MIT) and [Python package](https://github.com/kenjiyoshidahome2026-bit/equaltiles/tree/main/python)
