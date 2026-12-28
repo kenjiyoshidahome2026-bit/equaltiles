@@ -14,6 +14,7 @@ All Earth bundles use the authalic latitude on WGS84 (`"lat": "authalic"` in `in
 | [`equaltiles-osm-mlt`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mlt) | OpenStreetMap base map: land, water, land use, roads (MLT); levels 0 and 2 hold only land and water | 0, 2, 4, 6, 8, 10, 12 | 31.1 million | 20.0 GB |
 | `equaltiles-osm-mlt/places/` | Place names from OpenStreetMap (MLT) | 2, 6, 10 | 0.83 million | 0.21 GB |
 | [`equaltiles-osm`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm) | OpenStreetMap buildings, heights where known, ground height (MLT) | 12 | 5.38 million | 8.3 GB |
+| [`equaltiles-osm-mvt`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-osm-mvt) | The same base map and buildings in one bundle, as MVT (Mapbox Vector Tiles) for tools that do not read MLT yet; buildings are in the level-12 tiles | 0, 2, 4, 6, 8, 10, 12 | @@TILES@@ | @@SIZE@@ |
 | [`equaltiles-dem`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-dem) | Land and sea-floor elevation, whole metres (`hpxd` v4) | 0, 1, 3, 5, 7, 9 | 0.72 million | 19.4 GB |
 | [`equaltiles-sentinel2`](https://huggingface.co/datasets/KenjiYoshida/equaltiles-sentinel2) | Sentinel-2 true colour of all land, about 12 m per pixel (WebP) | 0–11 | | 99.2 GB |
 
@@ -33,6 +34,10 @@ Coordinates follow SPEC section 5 (extent 4096 for every layer). `npx equaltiles
     count roads by length, not by features (around Tokyo at level 4, 429 of 441 highway features are tunnels, but only 6% of the length).
 - `equaltiles-osm-mlt/places/`: points with `name`, `name:en` (and other `name:xx` where OpenStreetMap has them), `kind`, `minzoom`,
   and where known `kind_detail`, `population`, `wikidata`.
+- `equaltiles-osm-mvt`: the layers of `equaltiles-osm-mlt` and, in the level-12 tiles, the layer `buildings` of `equaltiles-osm`,
+  with the same features, ids, properties and coordinates (checked tile by tile against the MLT bundles). The tiles are standard
+  MVT 2.1 (gzip), so any MVT decoder reads them, but y points up (SPEC section 5): flip it (y → extent − y) only if your tool
+  needs the MVT convention, and remember these are HEALPix tiles, not Web Mercator.
 - `equaltiles-osm`: layer `buildings` with `ground` on every building (metres, 0.5 m steps: the ground at its foot, from `equaltiles-dem`),
   and `height` and `min_height` (metres) where OpenStreetMap has them. A building is whole in the one tile that holds its centre (SPEC section 5).
 

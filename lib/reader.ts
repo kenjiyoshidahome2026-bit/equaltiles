@@ -1,6 +1,6 @@
 // Read EqualTiles bundles over HTTP: the catalog (index.json), the PMTiles archives, elevation at a point,
 // vector tiles as GeoJSON. Works in Node 22+ and in browsers (fetch, DecompressionStream). The only dependency is
-// @maplibre/mlt, loaded only when features() is called.
+// @maplibre/mlt, loaded only when features() reads an MLT bundle; MVT bundles are decoded by ./mvt.ts.
 //
 //   import { openBundle } from "equaltiles/reader";
 //   const dem = await openBundle("dem");                    // a name from DATASETS, or the URL of a folder with index.json
@@ -9,6 +9,7 @@
 // Everything here follows SPEC.md (tiles, archives, catalog) and HPXD.md (elevation).
 
 import { authalicLat, geodeticLat, locToXYF, xyfToLoc, nestOf, cellOf, HPX_ELLIPSOIDS } from "./healpix.ts";
+import { decodeMVT } from "./mvt.ts";
 import { decodeHpxDemDiff, hpxDemDiffV3, hpxDemDiffDiv, hpxDemDiffWidth, hpxUpsampleQuadrant, hpxUpsampleSub } from "./hpxd.ts";
 
 const HF = "https://huggingface.co/datasets/KenjiYoshida/";
@@ -19,6 +20,7 @@ export const DATASETS: Readonly<Record<string, string>> = Object.freeze({
 	"osm": hf("osm-mlt"),               // OpenStreetMap base map (MLT vector), orders 0, 2, 4 … 12
 	"osm-buildings": hf("osm"),         // OpenStreetMap buildings with heights and ground (MLT vector), order 12
 	"osm-places": hf("osm-mlt") + "places/",   // OpenStreetMap place names (MLT vector), orders 2, 6, 10
+	"osm-mvt": hf("osm-mvt"),           // the base map and the buildings in one MVT bundle (buildings at order 12), orders 0, 2, 4 … 12
 	"dem": hf("dem"),                   // Earth elevation (hpxd v4), orders 0, 1, 3, 5, 7, 9
 	"sentinel2": hf("sentinel2"),       // Sentinel-2 true colour (WebP), orders 0–11
 	"moon-dem": hf("moon-dem"), "moon-color": hf("moon-color"),
@@ -328,11 +330,12 @@ export class Bundle {
 	}
 
 	/** A vector tile as GeoJSON (longitude, latitude in degrees), layer by layer: { layer: FeatureCollection }.
-	 *  Decoded with @maplibre/mlt (a dependency of this package). With a point instead of npix, reads the finest held tile at or above `order` that has one. */
+	 *  MLT is decoded with @maplibre/mlt (a dependency of this package), MVT by ./mvt.ts. With a point instead of npix, reads the finest held tile at or above `order` that has one. */
 	async features(order: number, npix: number): Promise<Record<string, GeoJSONCollection> | null>;
 	async features(order: number, lon: number, lat: number): Promise<Record<string, GeoJSONCollection> | null>;
 	async features(order: number, a: number, lat?: number): Promise<Record<string, GeoJSONCollection> | null> {
-		if (this.kind !== "vector" || (this.catalog.format ?? "mvt") !== "mlt") throw new Error(`${this.base}: not an MLT vector bundle`);
+		const format = this.catalog.format ?? "mvt";
+		if (this.kind !== "vector" || (format !== "mlt" && format !== "mvt")) throw new Error(`${this.base}: not a vector bundle (MLT or MVT)`);
 		let k = order, npix = a, bytes: Uint8Array | null;
 		if (lat === undefined) bytes = await this.tile(order, npix);
 		else {
@@ -341,10 +344,15 @@ export class Bundle {
 			k = hit.ref.order; npix = hit.ref.npix; bytes = hit.t;
 		}
 		if (!bytes) return null;
-		const { decodeTile } = await import("@maplibre/mlt" as string).catch((e) => { throw new Error(`features() needs the npm package @maplibre/mlt 1.6 or newer (npm install @maplibre/mlt@^1.6): ${e.message}`); });
-		if (typeof decodeTile !== "function") throw new Error("features() needs @maplibre/mlt 1.6 or newer (decodeTile not found): npm install @maplibre/mlt@^1.6");
+		let tables: { name: string; extent: number; getFeatures(): any[] }[];
+		if (format === "mvt") tables = decodeMVT(bytes).map((l) => ({ name: l.name, extent: l.extent, getFeatures: () => l.features }));
+		else {
+			const { decodeTile } = await import("@maplibre/mlt" as string).catch((e) => { throw new Error(`features() needs the npm package @maplibre/mlt 1.6 or newer (npm install @maplibre/mlt@^1.6): ${e.message}`); });
+			if (typeof decodeTile !== "function") throw new Error("features() needs @maplibre/mlt 1.6 or newer (decodeTile not found): npm install @maplibre/mlt@^1.6");
+			tables = decodeTile(bytes, undefined, true, true);
+		}
 		const { face, ix, iy } = cellOf(k, npix), n = 2 ** k, out: Record<string, GeoJSONCollection> = {};
-		for (const table of decodeTile(bytes, undefined, true, true)) {
+		for (const table of tables) {
 			const ext = table.extent || this.catalog.extent || 4096;
 			const ll = (p: { x: number; y: number }) => { const q = this.faceToLonLat(face, (ix + p.x / ext) / n, (iy + p.y / ext) / n); return [round7(q[0]), round7(q[1])]; };
 			const features: any[] = [];

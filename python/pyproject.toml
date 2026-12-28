@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "equaltiles"
-version = "0.1.0"
+version = "0.2.0"
 description = "EqualTiles: equal-area map tiles for the whole globe (HEALPix x ellipsoid). Index math, hpxd elevation decoder, and a reader for the public data"
 readme = "README.md"
 license = "MIT"

@@ -50,7 +50,7 @@ const dem = await openBundle("dem");                   // a data set name, a bun
 const e = await dem.elevation(138.7274, 35.3606);      // { height, pixel, order, npix, resolution }
 console.log(e.height, "m, from order", e.order, "pixels of", Math.round(e.resolution), "m");
 
-const osm = await openBundle("osm-buildings");         // vector tiles (MLT) are decoded with @maplibre/mlt, installed with the package
+const osm = await openBundle("osm-buildings");         // MLT is decoded with @maplibre/mlt (installed with the package), MVT ("osm-mvt") by lib/mvt.ts
 const layers = await osm.features(12, 139.7671, 35.6812);   // { buildings: FeatureCollection, … } in lon/lat
 console.log(layers.buildings.features.length, "buildings");
 ```
@@ -67,13 +67,17 @@ print(e.height)
 s2 = open_bundle("sentinel2")
 t = s2.tile_at(139.767, 35.681, 8)          # the order-8 tile over Tokyo: t.npix, t.face, t.ix, t.iy
 webp = s2.tile(8, t.npix)                   # its image, as stored (WebP bytes)
+
+osm = open_bundle("osm-mvt")                # the base map and the buildings as MVT, which Python decodes
+layers = osm.features(12, 139.7671, 35.6812)   # {"buildings": FeatureCollection, "roads": ..., ...} in lon/lat
+print(len(layers["buildings"]["features"]), "buildings")
 ```
 
-`python -m equaltiles elevation 138.7274 35.3606` works too. Python reads elevation, images and raw tiles;
-for vector tiles as GeoJSON call the `npx equaltiles geojson` tool.
+`python -m equaltiles elevation 138.7274 35.3606` works too. Python reads elevation, images, raw tiles and the MVT
+bundle `osm-mvt` as GeoJSON; for the MLT bundles call the `npx equaltiles geojson` tool.
 
 How the steps go, if you write your own reader: point → face and tile (`lib/healpix.ts`, SPEC sections 2–4) →
-`face{f}.pmtiles` at z = order, x = ix, y = iy (SPEC section 6) → decode the tile (MLT, WebP, or `hpxd`, which needs the
+`face{f}.pmtiles` at z = order, x = ix, y = iy (SPEC section 6) → decode the tile (MLT, MVT, WebP, or `hpxd`, which needs the
 coarser tiles above it: HPXD.md section 4) → the pixel (SPEC section 5).
 
 ## Quick look
@@ -110,11 +114,11 @@ implementation and are not in this repository yet.
 [`site/viewer/`](site/viewer) is a simple viewer under the same MIT license: it opens one bundle
 straight from Hugging Face (or any folder with an `index.json`) and pastes its tiles flat on a WebGL2 globe,
 looking straight down. On the Earth it reads the Sentinel-2 images, the OpenStreetMap base map (MLT, with the buildings
-drawn on it from Norder 12) and the elevation (`hpxd`, drawn as height colours with hill shading); it also opens the
+drawn on it from Norder 12, or the same in one MVT bundle) and the elevation (`hpxd`, drawn as height colours with hill shading); it also opens the
 Moon, Mars, Mercury and Venus (colour and elevation), each on its own ellipsoid from the bundle's `index.json`.
 It can show the tile edges and the 12 base faces, and a height legend for elevation bundles.
 Plain JavaScript with no build step: serve the `site/` folder and open `viewer/`. Options in the URL:
-`?src=sentinel2|osm|dem|moon|moon-dem|mars|mars-dem|mercury|mercury-dem|venus|venus-dem|<URL of a bundle folder>`,
+`?src=sentinel2|osm|osm-mvt|dem|moon|moon-dem|mars|mars-dem|mercury|mercury-dem|venus|venus-dem|<URL of a bundle folder>`,
 `&grid=1`, `#lon/lat/height_in_m`.
 Live: <https://equaltiles.org/viewer/>
 
